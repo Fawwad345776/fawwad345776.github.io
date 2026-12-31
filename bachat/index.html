@@ -57,7 +57,7 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 <main class="w">
 <h2>Prediction: kahan kitna banega</h2>
 <p class="muted" id="asof"></p>
-<fieldset class="loc"><legend>Bazaar ka rate (1 tola), agar pata ho</legend>
+<fieldset class="loc"><legend>Apne dealer ka rate (1 tola), agar alag ho</legend>
 <label for="l-XAU">Gold 24K<input id="l-XAU" type="number" inputmode="numeric" min="0"></label>
 <label for="l-XAG">Silver<input id="l-XAG" type="number" inputmode="numeric" min="0"></label></fieldset>
 <div id="list"></div>
@@ -68,7 +68,7 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 <details><summary>Ye prediction kaise bani?</summary><p class="muted" id="how"></p></details>
 <div class="note">
 <p><strong>Ye sirf prediction hai, guarantee nahi.</strong> Pichle 5 saal mein jo hua us se andaza lagaya gaya hai. Asal nateeja bohat mukhtalif ho sakta hai aur nuqsan bhi ho sakta hai. Ye investment ka mashwara nahi.</p>
-<p>Hisaab asal aalmi rate par hai. Dealer ke kharidne aur bechne ka farq aur gold ke making charges shamil nahi, is liye haath mein is se kam aayega. Data: <a href="https://frankfurter.dev">Frankfurter</a>.</p>
+<p>Currency ka hisaab aalmi rate par hai, gold aur silver ka Karachi bazaar ke andaze par. Dealer ke kharidne aur bechne ka farq aur gold ke making charges shamil nahi, is liye haath mein is se kam aayega. Data: <a href="https://frankfurter.dev">Frankfurter</a>.</p>
 </div>
 </main>
 <script>
@@ -83,7 +83,10 @@ const unit=k=>k==='XAU'||k==='XAG'?[.375,'1 tola']:[1,'1 '+{USD:'dollar',SAR:'ri
 const rate=v=>'Rs '+(v>=2000?Math.round(v).toLocaleString('en-US'):v.toFixed(2));
 const today=iso(Date.now());
 // Bazaar aur aalmi rate ka farq yaad rakho, taake kal bhi local rate khud ban jaye
-let prem={}; try{prem=JSON.parse(localStorage.getItem('bachat-local'))||{}}catch{}
+// BAZAAR: 31 Dec 2026 ko bazaar ka rate aalmi rate se kitna upar tha (gold: gold.pk Karachi 392,000; silver: Sarafa 4,604). Farq badle to yahan badlein.
+const BAZAAR={XAU:392000/368713,XAG:4604/4318};
+let mine={}; try{mine=JSON.parse(localStorage.getItem('bachat-local'))||{}}catch{}
+let prem={...BAZAAR,...mine};
 let S=null; // {code: [[din, rupay mein qeemat], ...]}
 $('chips').innerHTML=CH.map(([d,t])=>`<button type="button" data-d="${d}">${t}</button>`).join('');
 
@@ -168,13 +171,13 @@ function draw(){
 <div class="rate"><div><small>${x.u} aaj</small>${rate(x.now)}</div><div><small>${h} din baad (prediction)</small>${rate(x.next)}</div></div>
 <div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${Math.abs(g)<.5?'Barabar':(g>0?'Faida ':'Nuqsan ')+rs(Math.abs(g))}</span></div>
 <div class="sub"><span>Aksar ${rs(amt*x.lo)} se ${rs(amt*x.hi)} ke darmiyan</span></div></div>`}).join('');
-  $('asof').textContent=`Aaj ka rate: ${new Date(Math.max(...rows.map(x=>x.day))*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} ka aalmi rate. Pakistan ke bazaar mein gold aur silver is se mehnga hota hai, is liye neeche apne bazaar ka rate likh dein.`;
+  $('asof').textContent=`Aaj ka rate: ${new Date(Math.max(...rows.map(x=>x.day))*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} ka rate. Gold aur silver Karachi bazaar ke andaze se hain (aalmi rate + bazaar ka farq). Aap ke dealer ka rate alag ho to neeche likh dein.`;
   $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai.`;
 }
 for(const k of ['XAU','XAG']) $('l-'+k).addEventListener('input',e=>{
   if(!S) return; const v=+e.target.value, p=v/(S[k].at(-1)[1]*.375);
-  if(p>.5&&p<2) prem[k]=p; else delete prem[k];
-  try{localStorage.setItem('bachat-local',JSON.stringify(prem))}catch{}
+  if(p>.5&&p<2) mine[k]=p; else delete mine[k]; prem={...BAZAAR,...mine};
+  try{localStorage.setItem('bachat-local',JSON.stringify(mine))}catch{}
 });
 document.addEventListener('input',()=>{draw(); if(S) log()});
 $('pick').addEventListener('click',e=>{const p=e.target.dataset.p; if(p){pick=p;log();$('pick').querySelector(`[data-p="${p}"]`).focus({preventScroll:true})}});
@@ -182,7 +185,7 @@ $('mode').addEventListener('click',e=>{const m=e.target.dataset.m; if(m){mode=m;
 $('log').addEventListener('click',e=>{if(e.target.id==='more'){full=!full;log()}});
 $('chips').addEventListener('click',e=>{const d=e.target.dataset.d; if(d){$('days').value=d;draw()}});
 draw();
-load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w);if(prem[k])$('l-'+k).value=Math.round(w*prem[k])}draw();log()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
+load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w*prem[k]);if(mine[k])$('l-'+k).value=Math.round(w*prem[k])}draw();log()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
 }
 </script>
 </body>
