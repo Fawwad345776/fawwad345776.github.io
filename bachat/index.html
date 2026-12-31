@@ -30,6 +30,9 @@ input{font:inherit;font-size:22px;font-weight:700;width:100%;height:52px;margin-
 .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:20px}
 .hd b{font-size:24px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sub{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:14px}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.pick button,#more{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;color:var(--ink);cursor:pointer}.pick button[aria-pressed=true]{background:var(--top);border-color:var(--top);color:#fff;font-weight:600}
+#more{width:100%;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:9px 2px;text-align:right;border-bottom:1px solid var(--line)}th{font-size:13px;line-height:1.2;color:var(--soft);font-weight:500;vertical-align:bottom}th:first-child,td:first-child{text-align:left;white-space:nowrap}td:last-child{font-weight:700}
 .loc{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.loc legend{font-weight:600;padding:0;margin-bottom:6px}.loc label{font-size:14px;font-weight:500}.loc input{font-size:18px;height:46px;margin-top:4px;background:var(--zone);color:var(--ink)}
 .rate{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--zone);border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700;font-variant-numeric:tabular-nums}
 .rate small{display:block;color:var(--soft);font-size:13px;font-weight:400}
@@ -58,6 +61,9 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 <label for="l-XAU">Gold 24K<input id="l-XAU" type="number" inputmode="numeric" min="0"></label>
 <label for="l-XAG">Silver<input id="l-XAG" type="number" inputmode="numeric" min="0"></label></fieldset>
 <div id="list"></div>
+<h2 id="ltitle">Roz ka record</h2>
+<div class="pick" id="pick"></div>
+<div id="log"></div>
 <details><summary>Ye prediction kaise bani?</summary><p class="muted" id="how"></p></details>
 <div class="note">
 <p><strong>Ye sirf prediction hai, guarantee nahi.</strong> Pichle 5 saal mein jo hua us se andaza lagaya gaya hai. Asal nateeja bohat mukhtalif ho sakta hai aur nuqsan bhi ho sakta hai. Ye investment ka mashwara nahi.</p>
@@ -66,7 +72,7 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 </main>
 <script>
 {
-const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-5saal';
+const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-6saal', Y5=1826;
 // code, naam
 const OPT=[['XAU','Gold (24K)'],['XAG','Silver'],['USD','US dollar'],['SAR','Saudi riyal'],['AED','UAE dirham'],['KWD','Kuwaiti dinar'],['EUR','Euro'],['GBP','Pound']];
 const CH=[[1,'1 din'],[7,'1 hafta'],[30,'1 mahina'],[180,'6 mahine'],[365,'1 saal']];
@@ -80,9 +86,10 @@ let prem={}; try{prem=JSON.parse(localStorage.getItem('bachat-local'))||{}}catch
 let S=null; // {code: [[din, rupay mein qeemat], ...]}
 $('chips').innerHTML=CH.map(([d,t])=>`<button type="button" data-d="${d}">${t}</button>`).join('');
 
+for(const k of ['bachat-rates-v1','bachat-5saal','bachat-8saal']) try{localStorage.removeItem(k)}catch{}
 async function load(){
   try{const c=JSON.parse(localStorage.getItem(KEY)); if(c&&c.d===today) return c.s}catch{}
-  const end=Date.now(), start=end-5*365.25*DAY, parts=[];
+  const end=Date.now(), start=end-6.2*365.25*DAY, parts=[];
   for(let a=start;a<end;a+=366*DAY) parts.push([iso(a),iso(Math.min(a+365*DAY,end))]);
   const all=(await Promise.all(parts.map(async([a,b])=>{
     const r=await fetch(`https://api.frankfurter.dev/v2/rates?from=${a}&to=${b}&base=USD&quotes=PKR,XAU,XAG,SAR,AED,KWD,EUR,GBP`);
@@ -99,10 +106,35 @@ async function load(){
 }
 // 5 saal mein har din kharid kar h din baad bechte to kitna banta
 function runs(k,h){
-  const s=S[k], out=[]; let j=0;
+  const last=S[k].at(-1)[0], s=S[k].filter(p=>p[0]>=last-Y5), out=[]; let j=0;
   for(const [t,v] of s){ while(j<s.length&&s[j][0]<t+h) j++; if(j===s.length) break;
     if(s[j][0]-t-h<=5) out.push(s[j][1]/v) }
   return out.sort((a,b)=>a-b);
+}
+const dt=(d,o)=>new Date(d*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'UTC',...o});
+const num=v=>v>=2000?Math.round(v).toLocaleString('en-US'):v.toFixed(2);
+let pick='XAU', full=false;
+// Roz ka record: har din sirf us din tak ke 5 saal dekh kar agle kaam ke din ki prediction. Saal badalte hi list khud khali ho jati hai.
+function daily(k){
+  const m=unit(k)[0]*(prem[k]||1), s=S[k].filter(p=>{const g=new Date(p[0]*DAY).getUTCDay(); return g&&g<6}), n=s.length;
+  const step=s.map((p,i)=>i?p[1]/s[i-1][1]:1), year=new Date().getFullYear(), rows=[];
+  const guess=i=>{const a=[]; for(let j=i;j>0&&s[j][0]>=s[i][0]-Y5;j--) a.push(step[j]); a.sort((x,y)=>x-y); return s[i][1]*a[a.length>>1]*m};
+  for(let i=n-1;i>0&&new Date(s[i][0]*DAY).getUTCFullYear()===year;i--) rows.push({d:s[i][0],was:s[i-1][1]*m,pred:guess(i-1),real:s[i][1]*m});
+  let nx=s[n-1][0]+1; while([0,6].includes(new Date(nx*DAY).getUTCDay())) nx++;
+  return {year,rows,now:s[n-1][1]*m,day:s[n-1][0],next:guess(n-1),nx};
+}
+function log(){
+  $('pick').innerHTML=OPT.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===pick}">${n}</button>`).join('');
+  const {year,rows,now,day,next,nx}=daily(pick), u=unit(pick)[1], diff=x=>x.real-x.pred;
+  $('ltitle').textContent=`Roz ka record ${year}`;
+  const err=rows.map(x=>Math.abs(diff(x))).sort((a,b)=>a-b), mv=rows.filter(x=>x.real!==x.was&&x.pred!==x.was), ok=mv.filter(x=>(x.real>x.was)===(x.pred>x.was)).length;
+  const gap=v=>now>=2000?Math.round(Math.abs(v)).toLocaleString('en-US'):Math.abs(v).toFixed(2), sg=v=>(v>=0?'+':'\u2212')+gap(v);
+  $('log').innerHTML=`<div class="rate"><div><small>${u}, ${dt(day)}</small>${rate(now)}</div><div><small>${dt(nx,{weekday:'short'})} ki prediction</small>${rate(next)}</div></div>`+
+  (rows.length?`<p class="muted">${rows.length} din ka record. Aam tor par farq Rs ${gap(err[err.length>>1])}, sab se zyada Rs ${gap(err.at(-1))}.${mv.length>9?` Barhega ya girega, ye ${Math.round(ok/mv.length*100)}% din sahi bataya.`:''}</p>
+<table><thead><tr><th>Din</th><th>Pehle rate</th><th>Prediction</th><th>Asal rate</th><th>Farq</th></tr></thead><tbody>${rows.slice(0,full?999:10).map(x=>`<tr><td>${dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}</td><td>${num(x.real)}</td><td class="${diff(x)<0?'down':'up'}">${sg(diff(x))}</td></tr>`).join('')}</tbody></table>
+${rows.length>10?`<button type="button" id="more">${full?'Sirf 10 din dikhao':`Poora saal dikhao (${rows.length} din)`}</button>`:''}`
+  :`<p class="muted">${year} ka record zero se shuru hua hai. Pehli prediction ka nateeja aate hi yahan nazar aayega.</p>`)+
+  `<p class="muted">Har prediction sirf us se pehle ke data se nikli hai. Sat aur Sun shamil nahi. 1 January ko record zero se shuru hota hai.${prem[pick]?' Purane rates par bhi aaj wala bazaar ka farq lagaya gaya hai.':''}</p>`;
 }
 function draw(){
   const amt=Math.max(0,+$('amt').value||0), h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
@@ -127,10 +159,12 @@ for(const k of ['XAU','XAG']) $('l-'+k).addEventListener('input',e=>{
   if(p>.5&&p<2) prem[k]=p; else delete prem[k];
   try{localStorage.setItem('bachat-local',JSON.stringify(prem))}catch{}
 });
-document.addEventListener('input',draw);
+document.addEventListener('input',()=>{draw(); if(S) log()});
+$('pick').addEventListener('click',e=>{const p=e.target.dataset.p; if(p){pick=p;log();$('pick').querySelector(`[data-p="${p}"]`).focus({preventScroll:true})}});
+$('log').addEventListener('click',e=>{if(e.target.id==='more'){full=!full;log()}});
 $('chips').addEventListener('click',e=>{const d=e.target.dataset.d; if(d){$('days').value=d;draw()}});
 draw();
-load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w);if(prem[k])$('l-'+k).value=Math.round(w*prem[k])}draw()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
+load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w);if(prem[k])$('l-'+k).value=Math.round(w*prem[k])}draw();log()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
 }
 </script>
 </body>
