@@ -30,6 +30,7 @@ input{font:inherit;font-size:22px;font-weight:700;width:100%;height:52px;margin-
 .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:20px}
 .hd b{font-size:24px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sub{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:14px}
+.loc{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.loc legend{font-weight:600;padding:0;margin-bottom:6px}.loc label{font-size:14px;font-weight:500}.loc input{font-size:18px;height:46px;margin-top:4px;background:var(--zone);color:var(--ink)}
 .rate{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--zone);border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700;font-variant-numeric:tabular-nums}
 .rate small{display:block;color:var(--soft);font-size:13px;font-weight:400}
 .up{color:var(--up)}.down{color:var(--down)}
@@ -53,6 +54,9 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 <main class="w">
 <h2>Prediction: kahan kitna banega</h2>
 <p class="muted" id="asof"></p>
+<fieldset class="loc"><legend>Bazaar ka rate (1 tola), agar pata ho</legend>
+<label for="l-XAU">Gold 24K<input id="l-XAU" type="number" inputmode="numeric" min="0"></label>
+<label for="l-XAG">Silver<input id="l-XAG" type="number" inputmode="numeric" min="0"></label></fieldset>
 <div id="list"></div>
 <details><summary>Ye prediction kaise bani?</summary><p class="muted" id="how"></p></details>
 <div class="note">
@@ -64,13 +68,15 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 {
 const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-5saal';
 // code, naam
-const OPT=[['XAU','Gold'],['XAG','Silver'],['USD','US dollar'],['SAR','Saudi riyal'],['AED','UAE dirham'],['KWD','Kuwaiti dinar'],['EUR','Euro'],['GBP','Pound']];
+const OPT=[['XAU','Gold (24K)'],['XAG','Silver'],['USD','US dollar'],['SAR','Saudi riyal'],['AED','UAE dirham'],['KWD','Kuwaiti dinar'],['EUR','Euro'],['GBP','Pound']];
 const CH=[[1,'1 din'],[7,'1 hafta'],[30,'1 mahina'],[180,'6 mahine'],[365,'1 saal']];
 const iso=t=>new Date(t).toISOString().slice(0,10), rs=n=>'Rs '+Math.round(n).toLocaleString('en-US');
 // 1 tola = 0.375 troy ounce
 const unit=k=>k==='XAU'||k==='XAG'?[.375,'1 tola']:[1,'1 '+{USD:'dollar',SAR:'riyal',AED:'dirham',KWD:'dinar',EUR:'euro',GBP:'pound'}[k]];
 const rate=v=>'Rs '+(v>=2000?Math.round(v).toLocaleString('en-US'):v.toFixed(2));
 const today=iso(Date.now());
+// Bazaar aur aalmi rate ka farq yaad rakho, taake kal bhi local rate khud ban jaye
+let prem={}; try{prem=JSON.parse(localStorage.getItem('bachat-local'))||{}}catch{}
 let S=null; // {code: [[din, rupay mein qeemat], ...]}
 $('chips').innerHTML=CH.map(([d,t])=>`<button type="button" data-d="${d}">${t}</button>`).join('');
 
@@ -102,8 +108,8 @@ function draw(){
   const amt=Math.max(0,+$('amt').value||0), h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
   if(!S) return;
-  const rows=OPT.map(([k,n])=>{const o=runs(k,h), [m,u]=unit(k), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
-    return o.length>30&&{n,u,now:last[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
+  const rows=OPT.map(([k,n])=>{const o=runs(k,h), [t,u]=unit(k), m=t*(prem[k]||1), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
+    return o.length>30&&{n,u:u+(prem[k]?' (bazaar)':''),now:last[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
   if(!rows.length){$('v1').textContent='Data kam hai';$('v2').textContent='Kam din likh kar dekhein.';return}
   const t=rows[0];
   $('v1').textContent=t.mid>1?`${t.n}: ${rs(amt)} se ${rs(amt*t.mid)}`:'Itne din mein sab mein nuqsan ka andaza';
@@ -113,13 +119,18 @@ function draw(){
 <div class="rate"><div><small>${x.u} aaj</small>${rate(x.now)}</div><div><small>${h} din baad (prediction)</small>${rate(x.next)}</div></div>
 <div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${Math.abs(g)<.5?'Barabar':(g>0?'Faida ':'Nuqsan ')+rs(Math.abs(g))}</span></div>
 <div class="sub"><span>Aksar ${rs(amt*x.lo)} se ${rs(amt*x.hi)} ke darmiyan</span></div></div>`}).join('');
-  $('asof').textContent=`Aaj ka rate: ${new Date(Math.max(...rows.map(x=>x.day))*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} ka aalmi rate. Dukan ya dealer ka rate thora mukhtalif hoga.`;
+  $('asof').textContent=`Aaj ka rate: ${new Date(Math.max(...rows.map(x=>x.day))*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} ka aalmi rate. Pakistan ke bazaar mein gold aur silver is se mehnga hota hai, is liye neeche apne bazaar ka rate likh dein.`;
   $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai.`;
 }
+for(const k of ['XAU','XAG']) $('l-'+k).addEventListener('input',e=>{
+  if(!S) return; const v=+e.target.value, p=v/(S[k].at(-1)[1]*.375);
+  if(p>.5&&p<2) prem[k]=p; else delete prem[k];
+  try{localStorage.setItem('bachat-local',JSON.stringify(prem))}catch{}
+});
 document.addEventListener('input',draw);
 $('chips').addEventListener('click',e=>{const d=e.target.dataset.d; if(d){$('days').value=d;draw()}});
 draw();
-load().then(s=>{S=s;draw()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
+load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w);if(prem[k])$('l-'+k).value=Math.round(w*prem[k])}draw()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
 }
 </script>
 </body>
