@@ -3,152 +3,120 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bachat Record: paisa kahan rakhun?</title>
-<meta name="description" content="Raqam aur muddat chunein, aur dekhein ke gold, silver, dollar, riyal aur doosri currencies mein pehle kitni dafa faida hua.">
+<title>Paisa kahan lagaun? 5 saal ke data se prediction</title>
+<meta name="description" content="Raqam aur din likhein. Pichle 5 saal ke data se dekhein ke gold, silver, dollar, riyal aur doosri currencies mein kitna ban sakta hai.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#3a1748">
 <link rel="icon" href="data:,">
 <style>
-:root{color-scheme:light dark;--top:#3a1748;--bg:light-dark(#fff,#170a1d);--ink:light-dark(#22112a,#f4ecf7);--soft:light-dark(#665670,#bba9c4);--line:light-dark(#e2d9e6,#432c4e);--zone:light-dark(#f5eff8,#24122d);--gold:#ffc02e;--up:light-dark(#176b45,#63d29c);--down:light-dark(#b3261e,#ff9b91);--band:light-dark(#c9a9d8,#7b4d91)}
+:root{color-scheme:light dark;--top:#3a1748;--bg:light-dark(#fff,#170a1d);--ink:light-dark(#22112a,#f4ecf7);--soft:light-dark(#665670,#bba9c4);--line:light-dark(#e2d9e6,#432c4e);--zone:light-dark(#f5eff8,#24122d);--gold:#ffc02e;--up:light-dark(#176b45,#63d29c);--down:light-dark(#b3261e,#ff9b91)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
-.w{max-width:860px;margin:auto;padding:0 16px}
-header{background:var(--top);color:#fff;padding:26px 0 30px}
-h1{font-size:clamp(30px,8vw,46px);line-height:1.05;margin:0 0 18px;letter-spacing:-.02em}
-h2{font-size:22px;line-height:1.2;margin:34px 0 6px}
+.w{max-width:720px;margin:auto;padding:0 16px}
+header{background:var(--top);color:#fff;padding:26px 0 28px}
+h1{font-size:clamp(30px,8vw,44px);line-height:1.05;margin:0 0 18px;letter-spacing:-.02em}
+h2{font-size:22px;line-height:1.2;margin:28px 0 8px}
 p{margin:0 0 12px}
-label,legend{display:block;font-weight:600;margin:0 0 6px;padding:0}
-input[type=number]{font:inherit;font-size:22px;font-weight:700;width:100%;height:52px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#22112a}
-fieldset{border:0;margin:18px 0 0;padding:0}
-.seg{display:flex;flex-wrap:wrap;gap:8px}
-.seg label{margin:0;font-weight:500;position:relative}
-.seg input{position:absolute;opacity:0;inset:0}
-.seg span{display:grid;place-items:center;min-height:44px;padding:0 14px;border-radius:22px;background:#5a3169;cursor:pointer}
-.seg input:checked+span{background:var(--gold);color:#22112a;font-weight:700}
-:focus-visible,.seg input:focus-visible+span{outline:3px solid #fff;outline-offset:2px}
-main :focus-visible{outline-color:var(--band)}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:12px}
+label{display:block;font-weight:600}
+input{font:inherit;font-size:22px;font-weight:700;width:100%;height:52px;margin-top:6px;padding:0 14px;border:0;border-radius:10px;background:#fff;color:#22112a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chips button{font:inherit;min-height:44px;padding:0 14px;border:0;border-radius:22px;background:#5a3169;color:#fff;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--gold);color:#22112a;font-weight:700}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}main :focus-visible{outline-color:var(--down)}
 #say{background:var(--gold);color:#22112a;padding:20px 0}
-#say b{display:block;font-size:24px;line-height:1.2;margin-bottom:4px}
-#say p{margin:0}
-progress{width:100%;height:10px;accent-color:#3a1748;margin-top:10px}
-.muted{color:var(--soft);font-size:14px}
+#say b{display:block;font-size:26px;line-height:1.2;margin-bottom:4px}#say p{margin:0}
 .row{padding:14px 0;border-top:1px solid var(--line)}
-.hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline}
-.hd strong{font-size:18px}.hd span{font-weight:700;white-space:nowrap}
-.bar{position:relative;height:14px;margin:10px 0 8px;background:var(--zone);border-radius:7px}
-.bar i{position:absolute;top:0;bottom:0;border-radius:7px;background:var(--band)}
-.bar em{position:absolute;top:-4px;bottom:-4px;width:4px;margin-left:-2px;border-radius:2px;background:var(--ink)}
-.bar u{position:absolute;top:-6px;bottom:-6px;border-left:2px dashed var(--soft)}
-.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;font-size:15px;font-variant-numeric:tabular-nums}
-.nums small{display:block;color:var(--soft);font-size:13px}
+.hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:20px}
+.hd b{font-size:24px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sub{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:14px}
 .up{color:var(--up)}.down{color:var(--down)}
+.muted{color:var(--soft);font-size:14px}
 details{border-top:1px solid var(--line);padding:14px 0}
 summary{font-weight:600;min-height:32px;cursor:pointer}
-.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:12px}
-.set label{font-size:14px;font-weight:500}
-.set input{font-size:16px;height:44px;margin-top:4px;background:var(--zone);color:var(--ink)}
-.note{background:var(--zone);padding:18px 16px;border-radius:12px;margin:26px 0 40px}
-.note p:last-child{margin:0}
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.set label{font-size:14px;font-weight:500}.set input{font-size:16px;height:44px;background:var(--zone);color:var(--ink)}
+.note{background:var(--zone);padding:18px 16px;border-radius:12px;margin:20px 0 40px}.note p:last-child{margin:0}
 </style>
 </head>
 <body>
 <header><div class="w">
-<h1>Paisa kahan rakhun?</h1>
-<label for="amt">Raqam (rupay)</label>
-<input id="amt" type="number" inputmode="numeric" min="100" step="100" value="10000">
-<fieldset><legend>Kitni der ke liye?</legend><div class="seg" id="hz"></div></fieldset>
-<fieldset><legend>Kitna nuqsan bardasht hai?</legend><div class="seg" id="rk"></div></fieldset>
+<h1>Paisa kahan lagaun?</h1>
+<div class="two">
+<label for="amt">Raqam (rupay)<input id="amt" type="number" inputmode="numeric" min="100" step="100" value="10000"></label>
+<label for="days">Kitne din?<input id="days" type="number" inputmode="numeric" min="1" max="730" value="180"></label>
+</div>
+<div class="chips" id="chips"></div>
 </div></header>
-<section id="say" aria-live="polite"><div class="w"><b id="v1">Rates aa rahe hain…</b><p id="v2">Pehli dafa thora waqt lagta hai.</p><progress id="pg" max="1" value="0"></progress></div></section>
+<section id="say" aria-live="polite"><div class="w"><b id="v1">5 saal ka data aa raha hai…</b><p id="v2">Chand second lagenge.</p></div></section>
 <main class="w">
-<h2>Pehle kya hua tha</h2>
-<p class="muted" id="cov"></p>
+<h2>Prediction: kahan kitna banega</h2>
 <div id="list"></div>
-<details><summary>Dealer ka farq khud badlein</summary>
-<p class="muted">Dealer mehnga bechta aur sasta kharidta hai. Dollar, riyal, dirham, euro aur pound ka farq 31 December 2026 ke open market rates se hai. Gold, silver aur dinar ka farq farzi hai, apne dealer se pooch kar badlein.</p>
+<details><summary>Ye prediction kaise bani?</summary><p class="muted" id="how"></p></details>
+<details><summary>Dealer ka farq badlein</summary>
+<p class="muted">Dealer mehnga bechta aur sasta kharidta hai, ye farq prediction se kaat liya jata hai. Gold, silver aur dinar ka farq farzi hai, apne dealer se pooch kar badlein.</p>
 <div class="set" id="set"></div></details>
 <div class="note">
-<p><strong>Ye prediction nahi, pichla record hai.</strong> Jo pehle hua, zaroori nahi ke dobara ho. Ye page investment ka mashwara nahi deta.</p>
-<p>Rates aalmi reference rates hain, is liye dukan ke rate se mukhtalif honge. Gold mein making charges aur zakat shamil nahi. Data: <a href="https://github.com/fawazahmed0/exchange-api">fawazahmed0/exchange-api</a>.</p>
+<p><strong>Ye sirf prediction hai, guarantee nahi.</strong> Pichle 5 saal mein jo hua us se andaza lagaya gaya hai. Asal nateeja bohat mukhtalif ho sakta hai aur nuqsan bhi ho sakta hai. Ye investment ka mashwara nahi.</p>
+<p>Aalmi rates istemal hue hain, dukan ka rate mukhtalif hoga. Gold ke making charges shamil nahi. Data: <a href="https://frankfurter.dev">Frankfurter</a>.</p>
 </div>
 </main>
 <script>
 {
-const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-rates-v1', FIRST='2024-03-06';
-// id, naam, dealer ka farq (%)
-const OPT=[['xau','Gold',2],['xag','Silver',5],['usd','US dollar',.7],['sar','Saudi riyal',1],['aed','UAE dirham',1.3],['kwd','Kuwaiti dinar',1.5],['eur','Euro',1.9],['gbp','Pound',2.2]];
-const HZ=[[1,'1 din'],[7,'1 hafta'],[30,'1 mahina'],[182,'6 mahine'],[365,'1 saal']];
-const RK=[[.03,'Kam (3% tak)'],[.1,'Darmiyana (10% tak)'],[9,'Zyada']];
-const iso=t=>new Date(t).toISOString().slice(0,10), ms=d=>Date.parse(d+'T00:00:00Z');
-const rs=n=>'Rs '+Math.round(n).toLocaleString('en-US');
-let data={}, busy=true;
-try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
+const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-5saal';
+// code, naam, dealer ka farq (%)
+const OPT=[['XAU','Gold',2],['XAG','Silver',5],['USD','US dollar',.7],['SAR','Saudi riyal',1],['AED','UAE dirham',1.3],['KWD','Kuwaiti dinar',1.5],['EUR','Euro',1.9],['GBP','Pound',2.2]];
+const CH=[[1,'1 din'],[7,'1 hafta'],[30,'1 mahina'],[180,'6 mahine'],[365,'1 saal']];
+const iso=t=>new Date(t).toISOString().slice(0,10), rs=n=>'Rs '+Math.round(n).toLocaleString('en-US');
+const today=iso(Date.now());
+let S=null; // {code: [[din, rupay mein qeemat], ...]}
+$('chips').innerHTML=CH.map(([d,t])=>`<button type="button" data-d="${d}">${t}</button>`).join('');
+$('set').innerHTML=OPT.map(([k,n,s])=>`<label>${n} (%)<input type="number" id="s-${k}" step="0.1" min="0" value="${s}"></label>`).join('');
 
-const seg=(el,name,arr,on)=>el.innerHTML=arr.map(([v,t],i)=>`<label><input type="radio" name="${name}" id="${name}${i}" value="${v}"${i===on?' checked':''}><span>${t}</span></label>`).join('');
-seg($('hz'),'h',HZ,3); seg($('rk'),'r',RK,0);
-$('set').innerHTML=OPT.map(([k,n,s])=>`<label>${n}: farq (%)<input type="number" id="s-${k}" step="0.1" min="0" value="${s}"></label>`).join('');
-
-async function one(d){
-  for(const u of [`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${d}/v1/currencies/pkr.min.json`,`https://${d}.currency-api.pages.dev/v1/currencies/pkr.min.json`]){
-    try{const r=await fetch(u); if(!r.ok) continue;
-      const p=(await r.json()).pkr, v=OPT.map(([k])=>1/p[k]);
-      if(v.every(x=>x>0&&isFinite(x))){data[d]=v.map(x=>+x.toPrecision(8));return}
-    }catch{}
+async function load(){
+  try{const c=JSON.parse(localStorage.getItem(KEY)); if(c&&c.d===today) return c.s}catch{}
+  const end=Date.now(), start=end-5*365.25*DAY, parts=[];
+  for(let a=start;a<end;a+=366*DAY) parts.push([iso(a),iso(Math.min(a+365*DAY,end))]);
+  const all=(await Promise.all(parts.map(async([a,b])=>{
+    const r=await fetch(`https://api.frankfurter.dev/v2/rates?from=${a}&to=${b}&base=USD&quotes=PKR,XAU,XAG,SAR,AED,KWD,EUR,GBP`);
+    if(!r.ok) throw Error(r.status); return r.json()}))).flat();
+  const by={}; for(const x of all) if(x.rate>0)(by[x.date]??={USD:1})[x.quote]=x.rate;
+  const s={}, dates=Object.keys(by).sort();
+  for(const [k] of OPT){
+    const p=dates.filter(d=>by[d].PKR&&by[d][k]).map(d=>[Date.parse(d)/DAY,+(by[d].PKR/by[d][k]).toPrecision(7)]);
+    // Aik din ka ghalat rate (dono taraf se 15% door) nikal do
+    s[k]=p.filter((q,j)=>{const a=p[j-1],b=p[j+1]; if(!a||!b) return true; const x=q[1]/a[1]-1,y=q[1]/b[1]-1; return !(Math.abs(x)>.15&&Math.abs(y)>.15&&x*y>0)});
   }
+  try{localStorage.setItem(KEY,JSON.stringify({d:today,s}))}catch{}
+  return s;
 }
-async function load(dates,from,to){
-  const q=dates.filter(d=>!data[d]), n=q.length||1; let done=0;
-  await Promise.all(Array.from({length:12},async()=>{while(q.length){await one(q.shift());$('pg').value=from+(to-from)*(++done/n)}}));
-  try{localStorage.setItem(KEY,JSON.stringify(data))}catch{}
-}
-// Aik din ka ghalat rate (dono taraf se 15% door) nikal do
-function series(i){
-  const s=Object.keys(data).sort().map(d=>[ms(d),data[d][i]]);
-  return s.filter((p,j)=>{const a=s[j-1],b=s[j+1]; if(!a||!b) return true;
-    const x=p[1]/a[1]-1,y=p[1]/b[1]-1; return !(Math.abs(x)>.15&&Math.abs(y)>.15&&x*y>0)});
-}
-function record(i,h,spread){
-  const s=series(i), out=[]; if(!s.length) return out;
-  const start=h<=30?s[s.length-1][0]-365*DAY:0, k=(1-spread/200)/(1+spread/200);
-  let j=0, last=0;
-  // Lambi muddat mein hafte mein aik hi din lo, warna pichla saal zyada gina jata hai
-  for(const [t,v] of s){ if(t<start||(h>30&&t-last<6*DAY)) continue; last=t;
-    while(j<s.length&&s[j][0]<t+h*DAY) j++;
-    if(j<s.length&&s[j][0]-t-h*DAY<=7*DAY) out.push(s[j][1]/v*k);
-  }
+// 5 saal mein har din kharid kar h din baad bechte to kitna banta
+function runs(k,h,spread){
+  const s=S[k], cut=(1-spread/200)/(1+spread/200), out=[]; let j=0;
+  for(const [t,v] of s){ while(j<s.length&&s[j][0]<t+h) j++; if(j===s.length) break;
+    if(s[j][0]-t-h<=5) out.push(s[j][1]/v*cut) }
   return out.sort((a,b)=>a-b);
 }
 function draw(){
-  const amt=Math.max(0,+$('amt').value||0), h=+document.querySelector('[name=h]:checked').value, r=+document.querySelector('[name=r]:checked').value;
-  const hn=HZ.find(x=>x[0]===h)[1];
-  const rows=[];
-  OPT.forEach(([k,n],i)=>{const o=record(i,h,+$('s-'+k).value||0); if(o.length<20) return;
-    rows.push({n,lo:o[0],mid:o[o.length>>1],hi:o[o.length-1],win:o.filter(x=>x>1).length/o.length,cnt:o.length})});
-  const ds=Object.keys(data).sort();
-  if(!rows.length){ if(!busy){$('v1').textContent='Rates load nahi ho sake';$('v2').textContent='Internet check karein aur page dobara kholein.'} return }
-  const ok=x=>x.lo>=1-r;
-  rows.sort((a,b)=>ok(b)-ok(a)||b.mid-a.mid);
-  const top=rows[0], cnt=Math.max(...rows.map(x=>x.cnt));
-  const best=rows.reduce((a,b)=>b.mid>a.mid?b:a), won=ok(top)&&top.mid>1;
-  const tell=x=>`${hn} mein ${rs(amt)} aam tor par ${rs(amt*x.mid)} bane, sab se bure waqt mein ${rs(amt*x.lo)}`;
-  $('v1').textContent=won?`${top.n} record mein sab se aage`:best.mid>1?'Is nuqsan ki had mein faida nahi mila':'Is muddat mein aam tor par nuqsan hua';
-  $('v2').textContent=won?`${tell(top)}.`:best.mid>1?`Zyada risk par ${best.n} aage raha: ${tell(best)}.`:`Sab se kam nuqsan ${best.n} mein: ${tell(best)}.`;
-  $('cov').textContent=`Har option ko ${cnt} mukhtalif dinon par kharida aur ${hn} baad becha, ${h<=30?'pichle 1 saal':ds[0].slice(0,4)+' se ab tak'} ke rates par. Dealer ka farq kaat kar.${h>30?' Ye muddatein aapas mein milti hain, is liye asal mein azaad misalein kam hain.':''}`;
-  const lo=Math.min(...rows.map(x=>x.lo),1), hi=Math.max(...rows.map(x=>x.hi),1), span=hi-lo||1, X=v=>(v-lo)/span*100;
-  const c=v=>v>=1?'up':'down';
-  $('list').innerHTML=rows.map(x=>`<div class="row"><div class="hd"><strong>${x.n}</strong><span>${Math.round(x.win*100)}% dafa faida</span></div>
-<div class="bar"><i style="left:${X(x.lo)}%;width:${Math.max(X(x.hi)-X(x.lo),.6)}%"></i><u style="left:${X(1)}%"></u><em style="left:${X(x.mid)}%"></em></div>
-<div class="nums">${[['Sab se bura',x.lo],['Aam nateeja',x.mid],['Sab se acha',x.hi]].map(([t,v])=>`<div><small>${t}</small><b class="${c(v)}">${rs(amt*v)}</b></div>`).join('')}</div>
-${ok(x)?'':'<p class="muted" style="margin:6px 0 0">Aap ki nuqsan ki had se bahar gaya tha</p>'}</div>`).join('')+'<p class="muted">Dashed lakeer: aap ki lagayi hui raqam. Kali lakeer: aam nateeja.</p>';
+  const amt=Math.max(0,+$('amt').value||0), h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
+  document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
+  if(!S) return;
+  const rows=OPT.map(([k,n])=>{const o=runs(k,h,+$('s-'+k).value||0), q=f=>o[Math.floor(f*(o.length-1))];
+    return o.length>30&&{n,c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
+  if(!rows.length){$('v1').textContent='Data kam hai';$('v2').textContent='Kam din likh kar dekhein.';return}
+  const t=rows[0];
+  $('v1').textContent=t.mid>1?`${t.n}: ${rs(amt)} se ${rs(amt*t.mid)}`:'Itne din mein sab mein nuqsan ka andaza';
+  $('v2').textContent=t.mid>1?`${h} din ke liye sab se zyada prediction ${t.n} ki hai. Bura waqt aaya to ${rs(amt*t.lo)} ya us se bhi kam reh sakte hain.`:`Rate itni jaldi nahi barhta ke dealer ka farq nikal aaye. Sab se kam nuqsan ${t.n} mein: ${rs(amt*t.mid)}.`;
+  $('list').innerHTML=rows.map(x=>{const c=x.mid>1?'up':'down', g=amt*(x.mid-1);
+    return `<div class="row"><div class="hd"><strong>${x.n}</strong><b class="${c}">${rs(amt*x.mid)}</b></div>
+<div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${g>0?'Faida':'Nuqsan'} ${rs(Math.abs(g))}</span></div>
+<div class="sub"><span>Aksar ${rs(amt*x.lo)} se ${rs(amt*x.hi)} ke darmiyan</span></div></div>`}).join('');
+  $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai, dealer ka farq kaat kar. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai.`;
 }
 document.addEventListener('input',draw);
-(async()=>{
-  const now=ms(iso(Date.now())), week=[], daily=[];
-  for(let t=ms(FIRST);t<now;t+=7*DAY) week.push(iso(t));
-  for(let t=now-366*DAY;t<now;t+=DAY){const g=new Date(t).getUTCDay(); if(g&&g<6) daily.push(iso(t))}
-  draw(); await load(week,0,.4); draw(); await load(daily,.4,1);
-  busy=false; $('pg').hidden=true; draw();
-})();
+$('chips').addEventListener('click',e=>{const d=e.target.dataset.d; if(d){$('days').value=d;draw()}});
+draw();
+load().then(s=>{S=s;draw()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
 }
 </script>
 </body>
