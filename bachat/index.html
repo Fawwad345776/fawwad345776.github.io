@@ -30,6 +30,9 @@ input{font:inherit;font-size:22px;font-weight:700;width:100%;height:52px;margin-
 .hd{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-size:20px}
 .hd b{font-size:24px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .sub{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:14px}
+.tabs{display:flex;gap:8px;margin:10px 0}.tabs button{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;color:var(--ink);cursor:pointer}.tabs button[aria-pressed=true]{background:var(--top);border-color:var(--top);color:#fff;font-weight:600}
+.old{background:var(--zone);border-radius:10px;padding:10px 12px;margin:8px 0;font-size:14px}.old p{margin:0}
+.tri{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}.tri small{display:block;color:var(--soft);font-size:13px;font-weight:400}
 .loc{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.loc legend{font-weight:600;padding:0;margin-bottom:6px}.loc label{font-size:14px;font-weight:500}.loc input{font-size:18px;height:46px;margin-top:4px;background:var(--zone);color:var(--ink)}
 .rate{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--zone);border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700;font-variant-numeric:tabular-nums}
 .rate small{display:block;color:var(--soft);font-size:13px;font-weight:400}
@@ -66,7 +69,7 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 </main>
 <script>
 {
-const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-5saal';
+const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-8saal', Y5=1826;
 // code, naam
 const OPT=[['XAU','Gold (24K)'],['XAG','Silver'],['USD','US dollar'],['SAR','Saudi riyal'],['AED','UAE dirham'],['KWD','Kuwaiti dinar'],['EUR','Euro'],['GBP','Pound']];
 const CH=[[1,'1 din'],[7,'1 hafta'],[30,'1 mahina'],[180,'6 mahine'],[365,'1 saal']];
@@ -82,7 +85,7 @@ $('chips').innerHTML=CH.map(([d,t])=>`<button type="button" data-d="${d}">${t}</
 
 async function load(){
   try{const c=JSON.parse(localStorage.getItem(KEY)); if(c&&c.d===today) return c.s}catch{}
-  const end=Date.now(), start=end-5*365.25*DAY, parts=[];
+  const end=Date.now(), start=end-8.2*365.25*DAY, parts=[];
   for(let a=start;a<end;a+=366*DAY) parts.push([iso(a),iso(Math.min(a+365*DAY,end))]);
   const all=(await Promise.all(parts.map(async([a,b])=>{
     const r=await fetch(`https://api.frankfurter.dev/v2/rates?from=${a}&to=${b}&base=USD&quotes=PKR,XAU,XAG,SAR,AED,KWD,EUR,GBP`);
@@ -97,30 +100,52 @@ async function load(){
   try{localStorage.setItem(KEY,JSON.stringify({d:today,s}))}catch{}
   return s;
 }
-// 5 saal mein har din kharid kar h din baad bechte to kitna banta
-function runs(k,h){
+// "asof" din tak ke 5 saal: har din kharid kar h din baad bechte to kitna banta. asof ke baad ka data istemal nahi hota.
+function runs(k,h,asof){
   const s=S[k], out=[]; let j=0;
-  for(const [t,v] of s){ while(j<s.length&&s[j][0]<t+h) j++; if(j===s.length) break;
+  for(const [t,v] of s){ if(t<asof-Y5) continue; while(j<s.length&&s[j][0]<t+h) j++; if(j===s.length||s[j][0]>asof) break;
     if(s[j][0]-t-h<=5) out.push(s[j][1]/v) }
   return out.sort((a,b)=>a-b);
+}
+const mid=o=>o[Math.floor(.5*(o.length-1))];
+// Us din ya us se pehle ka aakhri rate (5 din tak purana)
+function at(k,day){ let x=null; for(const p of S[k]){ if(p[0]>day) break; x=p } return x&&day-x[0]<=5?x:null }
+const dt=d=>new Date(d*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'});
+// Pichli 12 predictions: h din pehle kya kehte, aur asal mein kya hua
+function past(k,h){
+  const [m]=unit(k), last=S[k].at(-1)[0], out=[];
+  for(let i=0;i<12;i++){ const b=at(k,last-30*i), a=b&&at(k,b[0]-h); if(!a) continue;
+    const o=runs(k,h,a[0]); if(o.length<250) continue;
+    const p=a[1]*mid(o); out.push({from:a[0],to:b[0],then:a[1]*m,pred:p*m,real:b[1]*m,e:b[1]/p-1}) }
+  return out;
+}
+const tabs={}; // khula hua tab
+function record(k,h){
+  const a=past(k,h); if(!a.length) return '<p class="muted">Itne din ke liye purana record nahi ban saka.</p>';
+  const er=a.map(x=>Math.abs(x.e)).sort((x,y)=>x-y), pc=v=>(Math.abs(v)*100).toFixed(1)+'%';
+  return `<p class="muted">Pichli ${a.length} predictions mein aam tor par <strong>${pc(mid(er))}</strong> ka farq nikla, sab se zyada ${pc(er.at(-1))}. Har prediction sirf us din tak ke data se nikali gayi hai.${k[0]==='X'?' Ye aalmi rate par hai, bazaar par nahi.':''}</p>`+
+  a.map((x,i)=>`<div class="old"><p><strong>${dt(x.from)}</strong> ki prediction, <strong>${i?dt(x.to):'aaj'}</strong> ke liye</p>
+<div class="tri"><div><small>Us din rate</small>${rate(x.then)}</div><div><small>Prediction</small>${rate(x.pred)}</div><div><small>${i?'Asal nikla':'Aaj ka rate'}</small>${rate(x.real)}</div></div>
+<p class="${x.e<0?'down':'up'}">Farq: asal rate prediction se ${rate(Math.abs(x.real-x.pred))} ${x.e<0?'kam':'zyada'} (${pc(x.e)})</p></div>`).join('');
 }
 function draw(){
   const amt=Math.max(0,+$('amt').value||0), h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
   if(!S) return;
-  const rows=OPT.map(([k,n])=>{const o=runs(k,h), [t,u]=unit(k), m=t*(prem[k]||1), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
-    return o.length>30&&{n,u:u+(prem[k]?' (bazaar)':''),now:last[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
+  const rows=OPT.map(([k,n])=>{const o=runs(k,h,S[k].at(-1)[0]), [t,u]=unit(k), m=t*(prem[k]||1), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
+    return o.length>30&&{k,n,u:u+(prem[k]?' (bazaar)':''),now:last[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
   if(!rows.length){$('v1').textContent='Data kam hai';$('v2').textContent='Kam din likh kar dekhein.';return}
   const t=rows[0];
   $('v1').textContent=t.mid>1?`${t.n}: ${rs(amt)} se ${rs(amt*t.mid)}`:'Itne din mein sab mein nuqsan ka andaza';
   $('v2').textContent=t.mid>1?`${h} din ke liye sab se zyada prediction ${t.n} ki hai. Bura waqt aaya to ${rs(amt*t.lo)} ya us se bhi kam reh sakte hain.`:`Sab se kam nuqsan ${t.n} mein: ${rs(amt*t.mid)}.`;
   $('list').innerHTML=rows.map(x=>{const c=x.mid>1?'up':'down', g=amt*(x.mid-1);
     return `<div class="row"><div class="hd"><strong>${x.n}</strong><b class="${c}">${rs(amt*x.mid)}</b></div>
+<div class="tabs"><button type="button" data-k="${x.k}" data-t="0" aria-pressed="${!tabs[x.k]}">Aage ki prediction</button><button type="button" data-k="${x.k}" data-t="1" aria-pressed="${!!tabs[x.k]}">Purana record</button></div>${tabs[x.k]?record(x.k,h)+'</div>':`
 <div class="rate"><div><small>${x.u} aaj</small>${rate(x.now)}</div><div><small>${h} din baad (prediction)</small>${rate(x.next)}</div></div>
 <div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${Math.abs(g)<.5?'Barabar':(g>0?'Faida ':'Nuqsan ')+rs(Math.abs(g))}</span></div>
-<div class="sub"><span>Aksar ${rs(amt*x.lo)} se ${rs(amt*x.hi)} ke darmiyan</span></div></div>`}).join('');
+<div class="sub"><span>Aksar ${rs(amt*x.lo)} se ${rs(amt*x.hi)} ke darmiyan</span></div></div>`}`}).join('');
   $('asof').textContent=`Aaj ka rate: ${new Date(Math.max(...rows.map(x=>x.day))*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} ka aalmi rate. Pakistan ke bazaar mein gold aur silver is se mehnga hota hai, is liye neeche apne bazaar ka rate likh dein.`;
-  $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai.`;
+  $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai. "Purana record" mein har purani date par sirf us din tak ka data de kar yehi hisaab dobara lagaya gaya hai, phir asal rate se milaya hai.`;
 }
 for(const k of ['XAU','XAG']) $('l-'+k).addEventListener('input',e=>{
   if(!S) return; const v=+e.target.value, p=v/(S[k].at(-1)[1]*.375);
@@ -129,6 +154,8 @@ for(const k of ['XAU','XAG']) $('l-'+k).addEventListener('input',e=>{
 });
 document.addEventListener('input',draw);
 $('chips').addEventListener('click',e=>{const d=e.target.dataset.d; if(d){$('days').value=d;draw()}});
+$('list').addEventListener('click',e=>{const b=e.target.closest('[data-k]'); if(!b) return; const {k,t}=b.dataset;
+  tabs[k]=t==='1'; draw(); $('list').querySelector(`[data-k="${k}"][data-t="${t}"]`)?.focus({preventScroll:true})});
 draw();
 load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w);if(prem[k])$('l-'+k).value=Math.round(w*prem[k])}draw()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
 }
