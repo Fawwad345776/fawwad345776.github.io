@@ -64,7 +64,7 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 <h2>Pehle kya hua tha</h2>
 <p class="muted" id="cov"></p>
 <div id="list"></div>
-<details><summary>Farq aur munafa khud badlein</summary>
+<details><summary>Dealer ka farq khud badlein</summary>
 <p class="muted">Dealer mehnga bechta aur sasta kharidta hai. Dollar, riyal, dirham, euro aur pound ka farq 31 December 2026 ke open market rates se hai. Gold, silver aur dinar ka farq farzi hai, apne dealer se pooch kar badlein.</p>
 <div class="set" id="set"></div></details>
 <div class="note">
@@ -86,7 +86,7 @@ try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
 
 const seg=(el,name,arr,on)=>el.innerHTML=arr.map(([v,t],i)=>`<label><input type="radio" name="${name}" id="${name}${i}" value="${v}"${i===on?' checked':''}><span>${t}</span></label>`).join('');
 seg($('hz'),'h',HZ,3); seg($('rk'),'r',RK,0);
-$('set').innerHTML=`<label>Rupay ka munafa (% salana)<input type="number" id="s-pkr" step="0.5" min="0" value="9"></label><label>Munafe par tax (%)<input type="number" id="s-tax" step="1" min="0" value="20"></label>`+OPT.map(([k,n,s])=>`<label>${n}: farq (%)<input type="number" id="s-${k}" step="0.1" min="0" value="${s}"></label>`).join('');
+$('set').innerHTML=OPT.map(([k,n,s])=>`<label>${n}: farq (%)<input type="number" id="s-${k}" step="0.1" min="0" value="${s}"></label>`).join('');
 
 async function one(d){
   for(const u of [`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${d}/v1/currencies/pkr.min.json`,`https://${d}.currency-api.pages.dev/v1/currencies/pkr.min.json`]){
@@ -120,24 +120,25 @@ function record(i,h,spread){
 }
 function draw(){
   const amt=Math.max(0,+$('amt').value||0), h=+document.querySelector('[name=h]:checked').value, r=+document.querySelector('[name=r]:checked').value;
-  const hn=HZ.find(x=>x[0]===h)[1], pk=1+(+$('s-pkr').value||0)/100*(1-(+$('s-tax').value||0)/100)*h/365;
-  const rows=[{n:'Rupay (munafe wala)',lo:pk,mid:pk,hi:pk,pkr:true,cnt:1}];
+  const hn=HZ.find(x=>x[0]===h)[1];
+  const rows=[];
   OPT.forEach(([k,n],i)=>{const o=record(i,h,+$('s-'+k).value||0); if(o.length<20) return;
     rows.push({n,lo:o[0],mid:o[o.length>>1],hi:o[o.length-1],win:o.filter(x=>x>1).length/o.length,cnt:o.length})});
   const ds=Object.keys(data).sort();
-  if(rows.length<2){ if(!busy){$('v1').textContent='Rates load nahi ho sake';$('v2').textContent='Internet check karein aur page dobara kholein.'} return }
-  const ok=x=>x.pkr||x.lo>=1-r;
+  if(!rows.length){ if(!busy){$('v1').textContent='Rates load nahi ho sake';$('v2').textContent='Internet check karein aur page dobara kholein.'} return }
+  const ok=x=>x.lo>=1-r;
   rows.sort((a,b)=>ok(b)-ok(a)||b.mid-a.mid);
   const top=rows[0], cnt=Math.max(...rows.map(x=>x.cnt));
-  $('v1').textContent=`${top.n} record mein sab se aage`;
-  $('v2').textContent=top.pkr?`${hn} mein ${rs(amt)} taqreeban ${rs(amt*pk)} bante hain. Aap ki nuqsan ki had mein koi aur option aam tor par is se aage nahi raha.`
-   :`${hn} mein ${rs(amt)} aam tor par ${rs(amt*top.mid)} bane, aur sab se bure waqt mein ${rs(amt*top.lo)}. Rupay ka munafa: ${rs(amt*pk)}.`;
+  const best=rows.reduce((a,b)=>b.mid>a.mid?b:a), won=ok(top)&&top.mid>1;
+  const tell=x=>`${hn} mein ${rs(amt)} aam tor par ${rs(amt*x.mid)} bane, sab se bure waqt mein ${rs(amt*x.lo)}`;
+  $('v1').textContent=won?`${top.n} record mein sab se aage`:best.mid>1?'Is nuqsan ki had mein faida nahi mila':'Is muddat mein aam tor par nuqsan hua';
+  $('v2').textContent=won?`${tell(top)}.`:best.mid>1?`Zyada risk par ${best.n} aage raha: ${tell(best)}.`:`Sab se kam nuqsan ${best.n} mein: ${tell(best)}.`;
   $('cov').textContent=`Har option ko ${cnt} mukhtalif dinon par kharida aur ${hn} baad becha, ${h<=30?'pichle 1 saal':ds[0].slice(0,4)+' se ab tak'} ke rates par. Dealer ka farq kaat kar.${h>30?' Ye muddatein aapas mein milti hain, is liye asal mein azaad misalein kam hain.':''}`;
   const lo=Math.min(...rows.map(x=>x.lo),1), hi=Math.max(...rows.map(x=>x.hi),1), span=hi-lo||1, X=v=>(v-lo)/span*100;
   const c=v=>v>=1?'up':'down';
-  $('list').innerHTML=rows.map(x=>`<div class="row"><div class="hd"><strong>${x.n}</strong><span>${x.pkr?'Andaza':Math.round(x.win*100)+'% dafa faida'}</span></div>
+  $('list').innerHTML=rows.map(x=>`<div class="row"><div class="hd"><strong>${x.n}</strong><span>${Math.round(x.win*100)}% dafa faida</span></div>
 <div class="bar"><i style="left:${X(x.lo)}%;width:${Math.max(X(x.hi)-X(x.lo),.6)}%"></i><u style="left:${X(1)}%"></u><em style="left:${X(x.mid)}%"></em></div>
-<div class="nums">${x.pkr?`<div><small>Tax ke baad</small><b class="up">${rs(amt*pk)}</b></div>`:[['Sab se bura',x.lo],['Aam nateeja',x.mid],['Sab se acha',x.hi]].map(([t,v])=>`<div><small>${t}</small><b class="${c(v)}">${rs(amt*v)}</b></div>`).join('')}</div>
+<div class="nums">${[['Sab se bura',x.lo],['Aam nateeja',x.mid],['Sab se acha',x.hi]].map(([t,v])=>`<div><small>${t}</small><b class="${c(v)}">${rs(amt*v)}</b></div>`).join('')}</div>
 ${ok(x)?'':'<p class="muted" style="margin:6px 0 0">Aap ki nuqsan ki had se bahar gaya tha</p>'}</div>`).join('')+'<p class="muted">Dashed lakeer: aap ki lagayi hui raqam. Kali lakeer: aam nateeja.</p>';
 }
 document.addEventListener('input',draw);
