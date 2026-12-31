@@ -36,7 +36,6 @@ input{font:inherit;font-size:22px;font-weight:700;width:100%;height:52px;margin-
 .muted{color:var(--soft);font-size:14px}
 details{border-top:1px solid var(--line);padding:14px 0}
 summary{font-weight:600;min-height:32px;cursor:pointer}
-.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
 .set label{font-size:14px;font-weight:500}.set input{font-size:16px;height:44px;background:var(--zone);color:var(--ink)}
 .note{background:var(--zone);padding:18px 16px;border-radius:12px;margin:20px 0 40px}.note p:last-child{margin:0}
 </style>
@@ -56,19 +55,16 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 <p class="muted" id="asof"></p>
 <div id="list"></div>
 <details><summary>Ye prediction kaise bani?</summary><p class="muted" id="how"></p></details>
-<details><summary>Dealer ka farq badlein</summary>
-<p class="muted">Dealer mehnga bechta aur sasta kharidta hai, ye farq prediction se kaat liya jata hai. Gold, silver aur dinar ka farq farzi hai, apne dealer se pooch kar badlein.</p>
-<div class="set" id="set"></div></details>
 <div class="note">
 <p><strong>Ye sirf prediction hai, guarantee nahi.</strong> Pichle 5 saal mein jo hua us se andaza lagaya gaya hai. Asal nateeja bohat mukhtalif ho sakta hai aur nuqsan bhi ho sakta hai. Ye investment ka mashwara nahi.</p>
-<p>Aalmi rates istemal hue hain, dukan ka rate mukhtalif hoga. Gold ke making charges shamil nahi. Data: <a href="https://frankfurter.dev">Frankfurter</a>.</p>
+<p>Hisaab asal aalmi rate par hai. Dealer ke kharidne aur bechne ka farq aur gold ke making charges shamil nahi, is liye haath mein is se kam aayega. Data: <a href="https://frankfurter.dev">Frankfurter</a>.</p>
 </div>
 </main>
 <script>
 {
 const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-5saal';
-// code, naam, dealer ka farq (%)
-const OPT=[['XAU','Gold',2],['XAG','Silver',5],['USD','US dollar',.7],['SAR','Saudi riyal',1],['AED','UAE dirham',1.3],['KWD','Kuwaiti dinar',1.5],['EUR','Euro',1.9],['GBP','Pound',2.2]];
+// code, naam
+const OPT=[['XAU','Gold'],['XAG','Silver'],['USD','US dollar'],['SAR','Saudi riyal'],['AED','UAE dirham'],['KWD','Kuwaiti dinar'],['EUR','Euro'],['GBP','Pound']];
 const CH=[[1,'1 din'],[7,'1 hafta'],[30,'1 mahina'],[180,'6 mahine'],[365,'1 saal']];
 const iso=t=>new Date(t).toISOString().slice(0,10), rs=n=>'Rs '+Math.round(n).toLocaleString('en-US');
 // 1 tola = 0.375 troy ounce
@@ -77,7 +73,6 @@ const rate=v=>'Rs '+(v>=2000?Math.round(v).toLocaleString('en-US'):v.toFixed(2))
 const today=iso(Date.now());
 let S=null; // {code: [[din, rupay mein qeemat], ...]}
 $('chips').innerHTML=CH.map(([d,t])=>`<button type="button" data-d="${d}">${t}</button>`).join('');
-$('set').innerHTML=OPT.map(([k,n,s])=>`<label>${n} (%)<input type="number" id="s-${k}" step="0.1" min="0" value="${s}"></label>`).join('');
 
 async function load(){
   try{const c=JSON.parse(localStorage.getItem(KEY)); if(c&&c.d===today) return c.s}catch{}
@@ -97,29 +92,29 @@ async function load(){
   return s;
 }
 // 5 saal mein har din kharid kar h din baad bechte to kitna banta
-function runs(k,h,spread){
-  const s=S[k], cut=(1-spread/200)/(1+spread/200), out=[]; let j=0;
+function runs(k,h){
+  const s=S[k], out=[]; let j=0;
   for(const [t,v] of s){ while(j<s.length&&s[j][0]<t+h) j++; if(j===s.length) break;
-    if(s[j][0]-t-h<=5) out.push(s[j][1]/v*cut) }
+    if(s[j][0]-t-h<=5) out.push(s[j][1]/v) }
   return out.sort((a,b)=>a-b);
 }
 function draw(){
   const amt=Math.max(0,+$('amt').value||0), h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
   if(!S) return;
-  const rows=OPT.map(([k,n])=>{const sp=+$('s-'+k).value||0, o=runs(k,h,sp), [m,u]=unit(k), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
-    return o.length>30&&{n,u,now:last[1]*m,day:last[0],next:last[1]*m*q(.5)*(1+sp/200)/(1-sp/200),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
+  const rows=OPT.map(([k,n])=>{const o=runs(k,h), [m,u]=unit(k), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
+    return o.length>30&&{n,u,now:last[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
   if(!rows.length){$('v1').textContent='Data kam hai';$('v2').textContent='Kam din likh kar dekhein.';return}
   const t=rows[0];
   $('v1').textContent=t.mid>1?`${t.n}: ${rs(amt)} se ${rs(amt*t.mid)}`:'Itne din mein sab mein nuqsan ka andaza';
-  $('v2').textContent=t.mid>1?`${h} din ke liye sab se zyada prediction ${t.n} ki hai. Bura waqt aaya to ${rs(amt*t.lo)} ya us se bhi kam reh sakte hain.`:`Rate itni jaldi nahi barhta ke dealer ka farq nikal aaye. Sab se kam nuqsan ${t.n} mein: ${rs(amt*t.mid)}.`;
+  $('v2').textContent=t.mid>1?`${h} din ke liye sab se zyada prediction ${t.n} ki hai. Bura waqt aaya to ${rs(amt*t.lo)} ya us se bhi kam reh sakte hain.`:`Sab se kam nuqsan ${t.n} mein: ${rs(amt*t.mid)}.`;
   $('list').innerHTML=rows.map(x=>{const c=x.mid>1?'up':'down', g=amt*(x.mid-1);
     return `<div class="row"><div class="hd"><strong>${x.n}</strong><b class="${c}">${rs(amt*x.mid)}</b></div>
 <div class="rate"><div><small>${x.u} aaj</small>${rate(x.now)}</div><div><small>${h} din baad (prediction)</small>${rate(x.next)}</div></div>
-<div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${g>0?'Faida':'Nuqsan'} ${rs(Math.abs(g))}</span></div>
+<div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${Math.abs(g)<.5?'Barabar':(g>0?'Faida ':'Nuqsan ')+rs(Math.abs(g))}</span></div>
 <div class="sub"><span>Aksar ${rs(amt*x.lo)} se ${rs(amt*x.hi)} ke darmiyan</span></div></div>`}).join('');
   $('asof').textContent=`Aaj ka rate: ${new Date(Math.max(...rows.map(x=>x.day))*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} ka aalmi rate. Dukan ya dealer ka rate thora mukhtalif hoga.`;
-  $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai, dealer ka farq kaat kar. Rate ki prediction mein dealer ka farq shamil nahi, is liye rate barhne par bhi thora nuqsan ho sakta hai. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai.`;
+  $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai.`;
 }
 document.addEventListener('input',draw);
 $('chips').addEventListener('click',e=>{const d=e.target.dataset.d; if(d){$('days').value=d;draw()}});
