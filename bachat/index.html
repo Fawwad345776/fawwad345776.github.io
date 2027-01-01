@@ -147,7 +147,7 @@ function log(){
   const M=mode==='m';
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
   $('pick').innerHTML=OPT.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===pick}">${n}</button>`).join('');
-  const {year,rows,now,prev,day,next,nx}=(M?monthly:daily)(pick), u=unit(pick)[1], rd=v=>now>=2000?Math.round(v):Math.round(v*100)/100, diff=x=>rd(x.real)-rd(x.pred);
+  const {year,rows,now,prev,day,next,nx}=(M?monthly:daily)(pick), u=unit(pick)[1], rd=v=>v>=2000?Math.round(v):+v.toFixed(2), diff=x=>rd(x.real)-rd(x.pred);
   $('ltitle').textContent=`${M?'Mahine':'Roz'} ka record ${year}`;
   const first=rows.at(-1)?.was, end=rows[0]?.real, fin=rows.filter(x=>!x.part), err=fin.map(x=>Math.abs(diff(x))).sort((a,b)=>a-b), mv=fin.filter(x=>x.real!==x.was&&x.pred!==x.was), ok=mv.filter(x=>(x.real>x.was)===(x.pred>x.was)).length;
   const gap=v=>now>=2000?Math.round(Math.abs(v)).toLocaleString('en-US'):Math.abs(v).toFixed(2), amt=Math.max(0,+$('amt').value||0), fx=(to,from)=>{const v=amt*(to/from-1); return (v<0?'\u2212':'+')+(Math.abs(v)<10?Math.abs(v).toFixed(1):Math.round(Math.abs(v)).toLocaleString('en-US'))}, sg=v=>(v>=0?'+':'\u2212')+gap(v);
