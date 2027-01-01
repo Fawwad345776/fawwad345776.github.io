@@ -33,6 +33,7 @@ input{font:inherit;font-size:22px;font-weight:700;width:100%;height:52px;margin-
 .pick{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.pick button,#more{font:inherit;font-size:14px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:none;color:var(--ink);cursor:pointer}.pick button[aria-pressed=true]{background:var(--top);border-color:var(--top);color:#fff;font-weight:600}
 #more{width:100%;margin:12px 0}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:9px 2px;text-align:right;border-bottom:1px solid var(--line)}th{font-size:13px;line-height:1.2;color:var(--soft);font-weight:500;vertical-align:bottom}th:first-child,td:first-child{text-align:left;white-space:nowrap}td:last-child{font-weight:700}tr:has(+.fx) td{border:0;padding-bottom:0}.fx td,.fx td:last-child{text-align:left;font-weight:400;font-size:13px;color:var(--soft);padding-top:2px}
+.ar{font-size:.72em;margin-left:3px;vertical-align:.08em}.ar{white-space:nowrap}@media(max-width:400px){table{font-size:13px;letter-spacing:-.01em}td+td{padding-left:5px}}
 .loc{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.loc legend{font-weight:600;padding:0;margin-bottom:6px}.loc label{font-size:14px;font-weight:500}.loc input{font-size:18px;height:46px;margin-top:4px;background:var(--zone);color:var(--ink)}
 .rate{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--zone);border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700;font-variant-numeric:tabular-nums}
 .rate small{display:block;color:var(--soft);font-size:13px;font-weight:400}
@@ -127,7 +128,7 @@ function daily(k){
   const guess=i=>{const a=[]; for(let j=i;j>0&&s[j-1][0]>=s[i][0]-Y5;j--) if(s[j][0]-s[j-1][0]<=6) a.push(step[j]); a.sort((x,y)=>x-y); return s[i][1]*a[Math.floor(.5*(a.length-1))]*m};
   for(let i=n-1;i>0&&new Date(s[i][0]*DAY).getUTCFullYear()===year;i--) rows.push({d:s[i][0],was:s[i-1][1]*m,pred:guess(i-1),real:s[i][1]*m});
   let nx=s[n-1][0]+1; while([0,6].includes(new Date(nx*DAY).getUTCDay())) nx++;
-  return {year,rows,now:s[n-1][1]*m,day:s[n-1][0],next:guess(n-1),nx};
+  return {year,rows,now:s[n-1][1]*m,prev:s[n-2][1]*m,day:s[n-1][0],next:guess(n-1),nx};
 }
 // Mahine ka record: pichle mahine ke aakhri rate se is mahine ke aakhri din ki prediction, sirf us waqt tak ke 5 saal dekh kar
 function monthly(k){
@@ -140,35 +141,37 @@ function monthly(k){
     rows.push({d:ends[i][0],part:i===ends.length-1&&!done,was:ends[i-1][1]*m,pred:guess(ends[i-1],endOf(q)),real:ends[i][1]*m}) }
   return {year,rows,now:base[1]*m,day:base[0],next:guess(base,nx),nx};
 }
+// Upar gaya to green, neeche aaya to red, barabar to koi arrow nahi
+const arrow=(v,from)=>{const d=v/from-1; return Math.abs(d)<1e-6?'':d>0?'<span class="ar up" role="img" aria-label="upar">▲</span>':'<span class="ar down" role="img" aria-label="neeche">▼</span>'};
 function log(){
   const M=mode==='m';
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
   $('pick').innerHTML=OPT.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===pick}">${n}</button>`).join('');
-  const {year,rows,now,day,next,nx}=(M?monthly:daily)(pick), u=unit(pick)[1], diff=x=>x.real-x.pred;
+  const {year,rows,now,prev,day,next,nx}=(M?monthly:daily)(pick), u=unit(pick)[1], diff=x=>x.real-x.pred;
   $('ltitle').textContent=`${M?'Mahine':'Roz'} ka record ${year}`;
   const fin=rows.filter(x=>!x.part), err=fin.map(x=>Math.abs(diff(x))).sort((a,b)=>a-b), mv=fin.filter(x=>x.real!==x.was&&x.pred!==x.was), ok=mv.filter(x=>(x.real>x.was)===(x.pred>x.was)).length;
   const gap=v=>now>=2000?Math.round(Math.abs(v)).toLocaleString('en-US'):Math.abs(v).toFixed(2), amt=Math.max(0,+$('amt').value||0), fx=(to,from)=>{const v=amt*(to/from-1); return (v<0?'\u2212':'+')+Math.abs(v).toFixed(Math.abs(v)<100?1:0)}, sg=v=>(v>=0?'+':'\u2212')+gap(v);
-  $('log').innerHTML=`<div class="rate"><div><small>${u}, ${dt(day)}</small>${rate(now)}</div><div><small>${dt(nx,{weekday:'short'})} ki prediction</small>${rate(next)}</div></div>
+  $('log').innerHTML=`<div class="rate"><div><small>${u}, ${dt(day)}</small>${rate(now)}${prev?arrow(now,prev):''}</div><div><small>${dt(nx,{weekday:'short'})} ki prediction</small>${rate(next)}${arrow(next,now)}</div></div>
 <p><strong>${rs(amt)} par ${M?'mahine':'kal'} ka faida (prediction): Rs ${fx(next,now)}</strong></p>`+
   (rows.length?`${fin.length?`<p class="muted">${fin.length} ${M?'mahine':'din'} ka record. Aam tor par farq Rs ${gap(err[err.length>>1])}, sab se zyada Rs ${gap(err.at(-1))}.${mv.length>9?` Barhega ya girega, ye ${Math.round(ok/mv.length*100)}% ${M?'mahine':'din'} sahi bataya.`:''}</p>`:''}
-<table><thead><tr><th>${M?'Mahina':'Din'}</th><th>${M?'Shuru':'Pehle rate'}</th><th>Prediction</th><th>Asal rate</th><th>Farq</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}</td><td>${num(x.real)}</td><td class="${diff(x)<0?'down':'up'}">${sg(diff(x))}</td></tr><tr class="fx"><td colspan="5">${rs(amt)} par faida: prediction ${fx(x.pred,x.was)}, asal${x.part?' ab tak':''} <b class="${x.real<x.was?'down':'up'}">${fx(x.real,x.was)}</b></td></tr>`).join('')}</tbody></table>
+<table><thead><tr><th>${M?'Mahina':'Din'}</th><th>${M?'Shuru':'Pehle rate'}</th><th>Prediction</th><th>Asal rate</th><th>Farq</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}${arrow(x.pred,x.was)}</td><td>${num(x.real)}${arrow(x.real,x.was)}</td><td>${sg(diff(x))}</td></tr><tr class="fx"><td colspan="5">${rs(amt)} par faida: prediction ${fx(x.pred,x.was)}, asal${x.part?' ab tak':''} <b class="${x.real<x.was?'down':'up'}">${fx(x.real,x.was)}</b></td></tr>`).join('')}</tbody></table>
 ${rows.length>10&&!M?`<button type="button" id="more">${full?'Sirf 10 din dikhao':`Poora saal dikhao (${rows.length} din)`}</button>`:''}`
   :`<p class="muted">${year} ka record zero se shuru hua hai. Pehli prediction ka nateeja aate hi yahan nazar aayega.</p>`)+
-  `<p class="muted">Har prediction sirf us se pehle ke data se nikli hai. ${M?'"Shuru" pichle mahine ke aakhri din ka rate hai, aur "Asal rate" is mahine ke aakhri din ka. Chalte mahine mein asal rate roz badalta rahega.':'Sat aur Sun shamil nahi.'} 1 January ko record zero se shuru hota hai.${prem[pick]?' Purane rates par bhi aaj wala bazaar ka farq lagaya gaya hai.':''}</p>`;
+  `<p class="muted">Har prediction sirf us se pehle ke data se nikli hai. ▲ matlab pehle rate se upar, ▼ matlab neeche. ${M?'"Shuru" pichle mahine ke aakhri din ka rate hai, aur "Asal rate" is mahine ke aakhri din ka. Chalte mahine mein asal rate roz badalta rahega.':'Sat aur Sun shamil nahi.'} 1 January ko record zero se shuru hota hai.${prem[pick]?' Purane rates par bhi aaj wala bazaar ka farq lagaya gaya hai.':''}</p>`;
 }
 function draw(){
   const amt=Math.max(0,+$('amt').value||0), h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
   if(!S) return;
   const rows=OPT.map(([k,n])=>{const o=runs(k,h), [t,u]=unit(k), m=t*(prem[k]||1), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
-    return o.length>30&&{n,u:u+(prem[k]?' (bazaar)':''),now:last[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
+    return o.length>30&&{n,u:u+(prem[k]?' (bazaar)':''),now:last[1]*m,prev:work(S[k]).filter(p=>p[0]<last[0]).at(-1)[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
   if(!rows.length){$('v1').textContent='Data kam hai';$('v2').textContent='Kam din likh kar dekhein.';return}
   const t=rows[0];
   $('v1').textContent=t.mid>1?`${t.n}: ${rs(amt)} se ${rs(amt*t.mid)}`:'Itne din mein sab mein nuqsan ka andaza';
   $('v2').textContent=t.mid>1?`${h} din ke liye sab se zyada prediction ${t.n} ki hai. Bura waqt aaya to ${rs(amt*t.lo)} ya us se bhi kam reh sakte hain.`:`Sab se kam nuqsan ${t.n} mein: ${rs(amt*t.mid)}.`;
   $('list').innerHTML=rows.map(x=>{const c=x.mid>1?'up':'down', g=amt*(x.mid-1);
     return `<div class="row"><div class="hd"><strong>${x.n}</strong><b class="${c}">${rs(amt*x.mid)}</b></div>
-<div class="rate"><div><small>${x.u} aaj</small>${rate(x.now)}</div><div><small>${h} din baad (prediction)</small>${rate(x.next)}</div></div>
+<div class="rate"><div><small>${x.u} aaj</small>${rate(x.now)}${arrow(x.now,x.prev)}</div><div><small>${h} din baad (prediction)</small>${rate(x.next)}${arrow(x.next,x.now)}</div></div>
 <div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${Math.abs(g)<.5?'Barabar':(g>0?'Faida ':'Nuqsan ')+rs(Math.abs(g))}</span></div>
 <div class="sub"><span>Aksar ${rs(amt*x.lo)} se ${rs(amt*x.hi)} ke darmiyan</span></div></div>`}).join('');
   $('asof').textContent=`Aaj ka rate: ${new Date(Math.max(...rows.map(x=>x.day))*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} ka rate. Gold aur silver Karachi bazaar ke andaze se hain (aalmi rate + bazaar ka farq). Aap ke dealer ka rate alag ho to neeche likh dein.`;
