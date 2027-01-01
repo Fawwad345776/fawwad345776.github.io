@@ -34,6 +34,10 @@ input{font:inherit;font-size:22px;font-weight:700;width:100%;height:52px;margin-
 #more{width:100%;margin:12px 0}
 table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}th,td{padding:9px 2px;text-align:right;border-bottom:1px solid var(--line)}th{font-size:13px;line-height:1.2;color:var(--soft);font-weight:500;vertical-align:bottom}th:first-child,td:first-child{text-align:left;white-space:nowrap}td:last-child{font-weight:700}tfoot td{background:var(--zone);border:0;padding:12px 4px}tfoot td:first-child{white-space:normal;font-size:14px}tfoot td:last-child{font-size:15px}
 .ar{font-size:.72em;margin-left:3px;vertical-align:.08em}.ar{white-space:nowrap}@media(max-width:400px){table{font-size:12.5px;letter-spacing:-.02em;width:calc(100% + 20px);margin-inline:-10px}th{font-size:12px}td+td{padding-left:3px}.ar{margin-left:1px}}
+.buy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}.buy .wide{grid-column:1/-1}.buy label{font-size:14px}
+.buy input,.buy select{font:inherit;font-size:16px;font-weight:600;width:100%;height:48px;margin-top:4px;padding:0 10px;border:1px solid var(--line);border-radius:10px;background:var(--zone);color:var(--ink);-webkit-appearance:none;appearance:none}.buy select{-webkit-appearance:auto;appearance:auto}.buy ::placeholder{font-weight:400;font-size:14px}
+.buy button{font:inherit;font-size:18px;font-weight:700;height:50px;border:0;border-radius:10px;background:var(--gold);color:#22112a;cursor:pointer}
+.res{background:var(--zone);border-radius:12px;padding:16px;margin-top:14px}.res p{margin:0 0 8px}.res>b{display:block;font-size:30px;line-height:1.15}.res dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:12px 0}.res dd{margin:0;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.res .muted{margin:0}
 .loc{border:0;padding:0;margin:0 0 16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.loc legend{font-weight:600;padding:0;margin-bottom:6px}.loc label{font-size:14px;font-weight:500}.loc input{font-size:18px;height:46px;margin-top:4px;background:var(--zone);color:var(--ink)}
 .rate{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:var(--zone);border-radius:10px;padding:8px 12px;margin:8px 0;font-weight:700;font-variant-numeric:tabular-nums}
 .rate small{display:block;color:var(--soft);font-size:13px;font-weight:400}
@@ -49,13 +53,23 @@ summary{font-weight:600;min-height:32px;cursor:pointer}
 <header><div class="w">
 <h1>Paisa kahan lagaun?</h1>
 <div class="two">
-<label for="amt">Raqam (rupay)<input id="amt" type="number" inputmode="numeric" min="100" step="100" value="10000"></label>
+<label for="amt">Raqam (rupay)<input id="amt" type="number" inputmode="numeric" min="0" step="any" value="0"></label>
 <label for="days">Kitne din?<input id="days" type="number" inputmode="numeric" min="1" max="730" value="180"></label>
 </div>
 <div class="chips" id="chips"></div>
 </div></header>
 <section id="say" aria-live="polite"><div class="w"><b id="v1">5 saal ka data aa raha hai…</b><p id="v2">Chand second lagenge.</p></div></section>
 <main class="w">
+<h2>Maine pehle liya tha: ab profit ya loss?</h2>
+<form class="buy" id="buy" novalidate>
+<label for="b-date">Kis date ko liya tha?<input id="b-date" type="date" min="2005-01-03"></label>
+<label for="b-k">Kya liya tha?<select id="b-k"></select></label>
+<label for="b-n">Kitna liya tha?<input id="b-n" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+<label for="b-u">Ye kya hai?<select id="b-u"></select></label>
+<label for="b-r" class="wide"><span id="b-rl">Kis rate par liya tha?</span> (yaad ho to)<input id="b-r" type="number" inputmode="decimal" min="0" step="any" placeholder="Khali chhor dein to us din ka rate lagega"></label>
+<button type="submit" class="wide">Search</button>
+</form>
+<div id="b-out" aria-live="polite"></div>
 <h2>Prediction: kahan kitna banega</h2>
 <p class="muted" id="asof"></p>
 <fieldset class="loc"><legend>Apne dealer ka rate (1 tola), agar alag ho</legend>
@@ -152,13 +166,14 @@ function log(){
   const first=rows.at(-1)?.was, end=rows[0]?.real, fin=rows.filter(x=>!x.part), err=fin.map(x=>Math.abs(diff(x))).sort((a,b)=>a-b), mv=fin.filter(x=>x.real!==x.was&&x.pred!==x.was), ok=mv.filter(x=>(x.real>x.was)===(x.pred>x.was)).length;
   const gap=v=>now>=2000?Math.round(Math.abs(v)).toLocaleString('en-US'):Math.abs(v).toFixed(2), amt=Math.max(0,+$('amt').value||0), fx=(to,from)=>{const v=amt*(to/from-1); return (v<0?'\u2212':'+')+(Math.abs(v)<10?Math.abs(v).toFixed(1):Math.round(Math.abs(v)).toLocaleString('en-US'))}, sg=v=>(v>=0?'+':'\u2212')+gap(v);
   $('log').innerHTML=`<div class="rate"><div><small>${u}, ${dt(day)}</small>${rate(now)}${prev?arrow(now,prev):''}</div><div><small>${dt(nx,{weekday:'short'})} ki prediction</small>${rate(next)}${arrow(next,now)}</div></div>
-<p><strong>${rs(amt)} par ${M?'mahine':'kal'} ka faida (prediction): Rs ${fx(next,now)}</strong></p>`+
+${amt?`<p><strong>${rs(amt)} par ${M?'mahine':'kal'} ka faida (prediction): Rs ${fx(next,now)}</strong></p>`:''}`+
   (rows.length?`${fin.length?`<p class="muted">${fin.length} ${M?'mahine':'din'} ka record. Aam tor par farq Rs ${gap(err[err.length>>1])}, sab se zyada Rs ${gap(err.at(-1))}.${mv.length>9?` Barhega ya girega, ye ${Math.round(ok/mv.length*100)}% ${M?'mahine':'din'} sahi bataya.`:''}</p>`:''}
-<table><thead><tr><th>${M?'Mahina':'Din'}</th><th>${M?'Shuru':'Pehle rate'}</th><th>Prediction</th><th>Asal rate</th><th>Farq</th><th>Profit / Loss</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}${arrow(x.pred,x.was)}</td><td>${num(x.real)}${arrow(x.real,x.was)}</td><td>${sg(diff(x))}</td><td class="${x.real<x.was?'down':'up'}">${sg(rd(x.real)-rd(x.was))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total ${year}, ${u} par<br><small>${rs(amt)} lagate to ab ${rs(amt*end/first)}</small></td><td class="${end<first?'down':'up'}">${sg(rd(end)-rd(first))}</td></tr></tfoot></table>
+<table><thead><tr><th>${M?'Mahina':'Din'}</th><th>${M?'Shuru':'Pehle rate'}</th><th>Prediction</th><th>Asal rate</th><th>Farq</th><th>Profit / Loss</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}${arrow(x.pred,x.was)}</td><td>${num(x.real)}${arrow(x.real,x.was)}</td><td>${sg(diff(x))}</td><td class="${x.real<x.was?'down':'up'}">${sg(rd(x.real)-rd(x.was))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total ${year}, ${u} par${amt?`<br><small>${rs(amt)} lagate to ab ${rs(amt*end/first)}</small>`:''}</td><td class="${end<first?'down':'up'}">${sg(rd(end)-rd(first))}</td></tr></tfoot></table>
 ${rows.length>10&&!M?`<button type="button" id="more">${full?'Sirf 10 din dikhao':`Poora saal dikhao (${rows.length} din)`}</button>`:''}`
   :`<p class="muted">${year} ka record zero se shuru hua hai. Pehli prediction ka nateeja aate hi yahan nazar aayega.</p>`)+
   `<p class="muted">Har prediction sirf us se pehle ke data se nikli hai. Profit / Loss = asal rate \u2212 pehle rate (${u} par). + matlab profit, \u2212 matlab loss. ▲ matlab pehle rate se upar, ▼ matlab neeche. ${M?'"Shuru" pichle mahine ke aakhri din ka rate hai, aur "Asal rate" is mahine ke aakhri din ka. Chalte mahine mein asal rate roz badalta rahega.':'Sat aur Sun shamil nahi.'} 1 January ko record zero se shuru hota hai.${prem[pick]?' Purane rates par bhi aaj wala bazaar ka farq lagaya gaya hai.':''}</p>`;
 }
+const pct=m=>(m<1?'\u2212':'+')+(Math.abs(m-1)*100).toFixed(1)+'%';
 function draw(){
   const amt=Math.max(0,+$('amt').value||0), h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
@@ -169,11 +184,15 @@ function draw(){
   const t=rows[0];
   $('v1').textContent=t.mid>1?`${t.n}: ${rs(amt)} se ${rs(amt*t.mid)}`:'Itne din mein sab mein nuqsan ka andaza';
   $('v2').textContent=t.mid>1?`${h} din ke liye sab se zyada prediction ${t.n} ki hai. Bura waqt aaya to ${rs(amt*t.lo)} ya us se bhi kam reh sakte hain.`:`Sab se kam nuqsan ${t.n} mein: ${rs(amt*t.mid)}.`;
+  if(!amt){
+    $('v1').textContent=t.mid>1?`${t.n}: ${pct(t.mid)} ki prediction`:'Itne din mein sab mein nuqsan ka andaza';
+    $('v2').textContent=`${h} din ke liye. Upar apni raqam likhein, hisaab rupay mein aa jayega.`;
+  }
   $('list').innerHTML=rows.map(x=>{const c=x.mid>1?'up':'down', g=amt*(x.mid-1);
-    return `<div class="row"><div class="hd"><strong>${x.n}</strong><b class="${c}">${rs(amt*x.mid)}</b></div>
+    return `<div class="row"><div class="hd"><strong>${x.n}</strong><b class="${c}">${amt?rs(amt*x.mid):pct(x.mid)}</b></div>
 <div class="rate"><div><small>${x.u} aaj</small>${rate(x.now)}${arrow(x.now,x.prev)}</div><div><small>${h} din baad (prediction)</small>${rate(x.next)}${arrow(x.next,x.now)}</div></div>
-<div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${Math.abs(g)<.5?'Barabar':(g>0?'Faida ':'Nuqsan ')+rs(Math.abs(g))}</span></div>
-<div class="sub"><span>Aksar ${rs(amt*x.lo)} se ${rs(amt*x.hi)} ke darmiyan</span></div></div>`}).join('');
+<div class="sub"><span>${Math.round(x.win*100)}% dafa faida hua</span><span class="${c}">${!amt?'':Math.abs(g)<.5?'Barabar':(g>0?'Faida ':'Nuqsan ')+rs(Math.abs(g))}</span></div>
+<div class="sub"><span>Aksar ${amt?rs(amt*x.lo):pct(x.lo)} se ${amt?rs(amt*x.hi):pct(x.hi)} ke darmiyan</span></div></div>`}).join('');
   $('asof').textContent=`Aaj ka rate: ${new Date(Math.max(...rows.map(x=>x.day))*DAY).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})} ka rate. Gold aur silver Karachi bazaar ke andaze se hain (aalmi rate + bazaar ka farq). Aap ke dealer ka rate alag ho to neeche likh dein.`;
   $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai.`;
 }
@@ -182,7 +201,55 @@ for(const k of ['XAU','XAG']) $('l-'+k).addEventListener('input',e=>{
   if(p>.5&&p<2) mine[k]=p; else delete mine[k]; prem={...BAZAAR,...mine};
   try{localStorage.setItem('bachat-local',JSON.stringify(mine))}catch{}
 });
-document.addEventListener('input',()=>{draw(); if(S) log()});
+document.addEventListener('input',e=>{if(e.target.closest('#buy')) return; draw(); if(S) log()});
+// 0 par tap karte hi select ho jaye, taake seedha likha ja sake
+$('amt').addEventListener('focus',e=>{if(!+e.target.value) e.target.select()});
+
+// ---- Purani khareedari ka profit / loss
+const metal=k=>k==='XAU'||k==='XAG', one=k=>unit(k)[1].slice(2);
+$('b-k').innerHTML=OPT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+$('b-date').max=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
+function units(){
+  const k=$('b-k').value, was=$('b-u').value;
+  $('b-u').innerHTML=(metal(k)?[['rs','Rupay'],['u','Tola'],['g','Gram']]:[['rs','Rupay'],['u',one(k)[0].toUpperCase()+one(k).slice(1)]]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  $('b-u').value=was==='g'&&!metal(k)?'u':was||'rs';
+  $('b-rl').textContent=`1 ${one(k)} kis rate par liya tha?`;
+}
+units(); $('b-k').addEventListener('change',units);
+async function rateOn(k,iso){ // us din ka rate, warna us se pehle ke kaam ke din ka
+  const d=ms(iso)/DAY; let list=work(S[k]);
+  if(d<list[0][0]){
+    const r=await fetch(`https://api.frankfurter.dev/v2/rates?from=${isoDay(d-9)}&to=${iso}&base=USD&quotes=PKR${k==='USD'?'':','+k}`);
+    if(!r.ok) throw Error(r.status);
+    const by={}; for(const x of await r.json()) (by[x.date]??={USD:1})[x.quote]=x.rate;
+    list=work(Object.keys(by).sort().filter(t=>by[t].PKR>0&&by[t][k]>0).map(t=>[ms(t)/DAY,by[t].PKR/by[t][k]]));
+  }
+  const p=list.filter(p=>p[0]<=d).at(-1); return p&&d-p[0]<=9?p:null;
+}
+const ms=d=>Date.parse(d+'T00:00:00Z'), isoDay=d=>new Date(d*DAY).toISOString().slice(0,10);
+$('buy').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const out=$('b-out'), say=t=>out.innerHTML=`<div class="res"><p>${t}</p></div>`;
+  const date=$('b-date').value, k=$('b-k').value, n=+$('b-n').value, u=$('b-u').value, own=+$('b-r').value;
+  if(!S) return say('Rates abhi aa rahe hain, chand second baad dobara Search dabayein.');
+  if(!date||date>$('b-date').max||date<$('b-date').min) return say('Sahi date chunein: 2005 se aaj tak.');
+  if(!(n>0)) return say('Likhein kitna liya tha, 0 se zyada.');
+  say('Dekh raha hoon…');
+  let p; try{p=await rateOn(k,date)}catch{return say('Us din ka rate load nahi ho saka. Internet check kar ke dobara Search dabayein.')}
+  if(!p&&!(own>0)) return say('Us date ka rate nahi mila. Jis rate par liya tha wo likh dein, phir Search dabayein.');
+  const m=unit(k)[0]*(prem[k]||1), rd=v=>v>=2000?Math.round(v):+v.toFixed(2), last=S[k].at(-1);
+  const buy=own>0?own:rd(p[1]*m), now=rd(last[1]*m), qty=u==='rs'?n/buy:u==='g'?n/11.6638:n, cost=qty*buy, val=qty*now, pl=val-cost;
+  const money=v=>'Rs '+(Math.abs(v)<100?Math.abs(v).toFixed(2):Math.round(Math.abs(v)).toLocaleString('en-US')), c=pl<0?'down':'up', full=d=>dt(d,{year:'numeric'});
+  const q=+qty.toFixed(qty<1?4:2), name=OPT.find(o=>o[0]===k)[1], flat=Math.abs(pl)<.005;
+  out.innerHTML=`<div class="res"><p>${full(ms(date)/DAY)} ko liya, aaj tak</p>
+<b class="${c}">${flat?'Barabar':(pl<0?'Loss ':'Profit ')+money(pl)}</b>
+<dl><dt>Kitna liya</dt><dd>${q.toLocaleString('en-US',{maximumFractionDigits:4})} ${one(k)}</dd>
+<dt>Lagaya tha</dt><dd>${money(cost)}</dd>
+<dt>Aaj ki qeemat</dt><dd>${money(val)} (${pct(val/cost)})</dd>
+<dt>Us din 1 ${one(k)}</dt><dd>${rate(buy)}</dd>
+<dt>Aaj 1 ${one(k)} (${dt(last[0])})</dt><dd>${rate(now)}${arrow(now,buy)}</dd></dl>
+<p class="muted">${own>0?'Aap ke likhe hue rate par.':`${p[0]!==ms(date)/DAY?`Us din market band thi, is liye ${full(p[0])} ka rate liya. `:''}${metal(k)?'Us din ka bazaar rate andaza hai, raseed wala rate likhein to hisaab pakka hoga. ':''}`} Bechte waqt dealer apna farq kaatega.</p></div>`;
+});
 $('pick').addEventListener('click',e=>{const p=e.target.dataset.p; if(p){pick=p;log();$('pick').querySelector(`[data-p="${p}"]`).focus({preventScroll:true})}});
 $('mode').addEventListener('click',e=>{const m=e.target.dataset.m; if(m){mode=m;log()}});
 $('log').addEventListener('click',e=>{if(e.target.id==='more'){full=!full;log()}});
