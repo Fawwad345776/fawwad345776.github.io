@@ -75,6 +75,7 @@ tfoot td{background:var(--zone);border:0;padding:12px 8px}tfoot td:first-child{w
 #more{width:100%;min-height:46px;margin:12px 0;border:1.5px solid var(--line);border-radius:14px;background:none;color:var(--act);font-weight:600}
 @media(max-width:430px){#log{padding:14px 6px}#log>p{padding:0 6px}table{font-size:12.5px;letter-spacing:-.025em}th{font-size:12px}td+td,th+th{padding-left:2px;padding-right:1px}td:first-child,th:first-child{padding-left:4px}.ar{margin-left:1px}.rate .ar,.tick .ar{margin-left:4px}}
 @media(max-width:385px){.buy input,.buy select{font-size:15px;padding:0 8px}.card{padding:14px}#log table{font-size:11.5px}#log th{font-size:11.5px}}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#5df0a6;margin-right:7px}.rate small+small,.rate .ar+small{margin-top:2px;font-size:12px}
 .ask label,.q{font-size:16px;font-weight:600}.ask #amt{font-size:26px;font-weight:700;height:62px}.q{margin:20px 0 0}.q{margin-top:16px!important}.ask .own{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:600;color:var(--soft)}.own input{flex:1;height:44px;margin:0;padding:0 4px;text-align:center;border-radius:22px}
 #amts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}#amts button{padding:0 2px}#amts button[aria-pressed=false]{background:var(--zone);border-color:transparent}
 .when{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.when #chips{display:contents}.when button{padding:0 4px}@media(min-width:800px){.when{grid-template-columns:repeat(6,1fr)}}
@@ -136,7 +137,7 @@ tfoot td{background:var(--zone);border:0;padding:12px 8px}tfoot td:first-child{w
 </section>
 <div class="note">
 <p><strong>These are predictions, not promises.</strong> They only look at the last 5 years. The real result can be very different, and you can lose money. This is not investment advice.</p>
-<p>Shop charges are not included, so you will get a little less when you sell. Gold and silver are estimates of the Karachi market price. Currency prices are world rates from <a href="https://frankfurter.dev">Frankfurter</a>.</p>
+<p>Shop charges are not included, so you will get a little less when you sell. Gold and silver are estimates of the Karachi market price. They follow the live world price from <a href="https://gold-api.com">Gold API</a>. Currency prices are daily world rates from <a href="https://frankfurter.dev">Frankfurter</a>.</p>
 </div>
 </main>
 <script>
@@ -154,10 +155,12 @@ const unit=k=>k==='XAU'||k==='XAG'?[.375,'1 tola']:[1,'1 '+{USD:'dollar',SAR:'ri
 const rate=v=>'Rs '+(v>=2000?Math.round(v).toLocaleString('en-US'):v.toFixed(2));
 const today=iso(Date.now());
 // Bazaar aur aalmi rate ka farq yaad rakho, taake kal bhi local rate khud ban jaye
-// BAZAAR: 31 Dec 2026 ko bazaar ka rate aalmi rate se kitna upar tha (gold: gold.pk Karachi 392,000; silver: Sarafa 4,604). Farq badle to yahan badlein.
-const BAZAAR={XAU:392000/368713,XAG:4604/4318};
+// BAZAAR: 31 Dec 2026 ko bazaar ka rate aalmi closing (3,575.89 / 42.27 dollar, 276.25 rupay) se kitna upar tha. Gold: gold.pk Karachi closing 392,000; silver: Sarafa 4,688. Farq badle to yahan badlein.
+const BAZAAR={XAU:392000/(3575.89*276.25*.375),XAG:4688/(42.27*276.25*.375)};
 let mine={}; try{mine=JSON.parse(localStorage.getItem('bachat-local'))||{}}catch{}
 let prem={...BAZAAR,...mine};
+let B=null, closes={}, live=null, redo=null; // B: roz ke reference rates; closes: gold/silver ka asal closing (dollar); live: abhi ka rate
+try{closes=JSON.parse(localStorage.getItem('bachat-close'))||{}}catch{}
 let S=null; // {code: [[din, rupay mein qeemat], ...]}
 $('amts').innerHTML=AMTS.map(([a,t])=>`<button type="button" data-a="${a}">${t}</button>`).join('');
 $('chips').innerHTML=CH.map(([d,t])=>`<button type="button" data-d="${d}">${t}</button>`).join('');
@@ -182,6 +185,48 @@ async function load(){
   try{localStorage.setItem(KEY,JSON.stringify({d:today,s}))}catch{}
   return s;
 }
+const wd=d=>{const g=new Date(d*DAY).getUTCDay(); return g&&g<6}, utc=()=>Math.floor(Date.now()/DAY);
+// Gold/silver: is saal ke har din ka asal closing, aur aaj ke liye live rate. Baqi sab reference rates.
+function build(){
+  const pkr=d=>{let v=null; for(const p of B.USD){if(p[0]>d) break; v=p[1]} return v}, out={...B};
+  ['XAU','XAG'].forEach((k,i)=>{
+    const m=new Map(B[k]);
+    for(const d in closes) if(pkr(+d)) m.set(+d,closes[d][i]*pkr(+d));
+    if(live){ let d=live.day; while(!wd(d)) d--; if(!closes[d]){ const v=live.p[i]*pkr(d), last=[...m].filter(p=>p[0]<d).sort((a,b)=>a[0]-b[0]).at(-1);
+      if(last&&Math.abs(v/last[1]-1)<.25) m.set(d,v) } }
+    out[k]=[...m].sort((a,b)=>a[0]-b[0]);
+  });
+  S=out;
+}
+const json=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(12000)}); if(!r.ok) throw Error(r.status); return r.json()};
+// Din D ka closing = D+1 ki raat 12 baje (UTC) wali snapshot
+async function getCloses(){
+  let d=Date.UTC(new Date().getFullYear()-1,11,31)/DAY; while(!wd(d)) d--;
+  const need=[]; for(;d<utc();d++) if(wd(d)&&!closes[d]) need.push(d);
+  await Promise.all(Array.from({length:8},async()=>{ while(need.length){ const d=need.pop(), t=iso((d+1)*DAY);
+    for(const u of [`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@${t}/v1/currencies/usd.min.json`,`https://${t}.currency-api.pages.dev/v1/currencies/usd.min.json`])
+      try{const x=(await json(u)).usd; if(x.xau>0&&x.xag>0){closes[d]=[1/x.xau,1/x.xag]; break}}catch{} } }));
+  try{localStorage.setItem('bachat-close',JSON.stringify(closes))}catch{}
+}
+async function getLive(){
+  try{const [a,b]=await Promise.all(['XAU','XAG'].map(k=>json('https://api.gold-api.com/price/'+k)));
+    if(a.price>0&&b.price>0) live={p:[a.price,b.price],at:Date.parse(a.updatedAt)||Date.now(),day:Math.floor((Date.parse(a.updatedAt)||Date.now())/DAY)}}catch{}
+}
+// Currencies ke pichle 10 din dobara lo, kyun ke aaj ka rate din mein badalta hai
+async function getRecent(){
+  try{const by={}; for(const x of await json(`https://api.frankfurter.dev/v2/rates?from=${iso((utc()-10)*DAY)}&to=${iso(Date.now())}&base=USD&quotes=PKR,XAU,XAG,SAR,AED,KWD,EUR,GBP`)) if(x.rate>0)(by[x.date]??={USD:1})[x.quote]=x.rate;
+    for(const [k] of OPT){const m=new Map(B[k]); for(const t in by) if(by[t].PKR&&by[t][k]) m.set(Date.parse(t)/DAY,+(by[t].PKR/by[t][k]).toPrecision(7)); B[k]=[...m].sort((a,b)=>a[0]-b[0])}
+    localStorage.setItem(KEY,JSON.stringify({d:today,s:B}))}catch{}
+}
+function show(){
+  build();
+  const open=$('log').querySelector('details')?.open, x=$('pick').scrollLeft, y=$('tick').scrollLeft;
+  for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375; $('l-'+k).placeholder=Math.round(w*prem[k]); if(mine[k]&&document.activeElement!==$('l-'+k)) $('l-'+k).value=Math.round(w*prem[k])}
+  draw(); log(); redo?.();
+  if(open) $('log').querySelector('details').open=true; $('pick').scrollLeft=x; $('tick').scrollLeft=y;
+  const on=live&&Date.now()-live.at<36e5;
+  $('asof').innerHTML=on&&!wd(live.day)?'Gold and silver market is closed for the weekend':on?`<i class="dot" aria-hidden="true"></i>Gold and silver live, updated ${new Date(live.at).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})}`:`Prices from ${dt(S.XAU.at(-1)[0],{year:'numeric'})}, in Pakistani rupees`;
+}
 // 5 saal mein har din kharid kar h din baad bechte to kitna banta
 function runs(k,h,last=S[k].at(-1)[0]){
   const s=work(S[k]).filter(p=>p[0]>=last-Y5&&p[0]<=last), out=[]; let j=0;
@@ -199,7 +244,7 @@ function daily(k){
   const guess=i=>{const a=[]; for(let j=i;j>0&&s[j-1][0]>=s[i][0]-Y5;j--) if(s[j][0]-s[j-1][0]<=6) a.push(step[j]); a.sort((x,y)=>x-y); return s[i][1]*a[Math.floor(.5*(a.length-1))]*m};
   for(let i=n-1;i>0&&new Date(s[i][0]*DAY).getUTCFullYear()===year;i--) rows.push({d:s[i][0],was:s[i-1][1]*m,pred:guess(i-1),real:s[i][1]*m});
   let nx=s[n-1][0]+1; while([0,6].includes(new Date(nx*DAY).getUTCDay())) nx++;
-  return {year,rows,now:s[n-1][1]*m,prev:s[n-2][1]*m,day:s[n-1][0],next:guess(n-1),nx};
+  return {year,rows,now:s[n-1][1]*m,prev:s[n-2][1]*m,pday:s[n-2][0],day:s[n-1][0],next:guess(n-1),nx};
 }
 // Mahine ka record: pichle mahine ke aakhri rate se is mahine ke aakhri din ki prediction, sirf us waqt tak ke 5 saal dekh kar
 function monthly(k){
@@ -218,17 +263,17 @@ function log(){
   const M=mode==='m';
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
   $('pick').innerHTML=OPT.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===pick}">${coin(k,1)}${n}</button>`).join('');
-  const {year,rows,now,prev,day,next,nx}=(M?monthly:daily)(pick), u=unit(pick)[1], rd=v=>v>=2000?Math.round(v):+v.toFixed(2), diff=x=>rd(x.real)-rd(x.pred);
+  const {year,rows,now,prev,pday,day,next,nx}=(M?monthly:daily)(pick), u=unit(pick)[1], rd=v=>v>=2000?Math.round(v):+v.toFixed(2), diff=x=>rd(x.real)-rd(x.pred);
   $('ltitle').textContent=`Were we right? ${M?'Monthly':'Daily'}, ${year}`;
   const first=rows.at(-1)?.was, end=rows[0]?.real, fin=rows.filter(x=>!x.part), err=fin.map(x=>Math.abs(diff(x))).sort((a,b)=>a-b), mv=fin.filter(x=>x.real!==x.was&&x.pred!==x.was), ok=mv.filter(x=>(x.real>x.was)===(x.pred>x.was)).length;
   const gap=v=>now>=2000?Math.round(Math.abs(v)).toLocaleString('en-US'):Math.abs(v).toFixed(2), amt=Math.max(0,+$('amt').value||0), fx=(to,from)=>{const v=amt*(to/from-1); return (v<0?'\u2212':'+')+(Math.abs(v)<10?Math.abs(v).toFixed(1):Math.round(Math.abs(v)).toLocaleString('en-US'))}, sg=v=>(v>=0?'+':'\u2212')+gap(v);
-  $('log').innerHTML=`<div class="rate"><div><small>${u}, ${dt(day)}</small>${rate(now)}${prev?arrow(now,prev):''}</div><div><small>${dt(nx,{weekday:'short'})}, we say</small>${rate(next)}${arrow(next,now)}</div></div>
+  $('log').innerHTML=`<div class="rate"><div><small>${u}, ${prev?'now':dt(day)}</small>${rate(now)}${prev?`${arrow(now,prev)}<small>${dt(pday)} close ${num(prev)}</small>`:''}</div><div><small>${dt(nx,{weekday:'short'})}, we say</small>${rate(next)}${arrow(next,now)}</div></div>
 ${amt?`<p><strong>${rs(amt)} could become ${rs(amt*next/now)}</strong></p>`:''}`+
   (rows.length?`${fin.length?`<p>We were usually wrong by <strong>Rs ${gap(err[err.length>>1])}</strong>. Our biggest miss was Rs ${gap(err.at(-1))}.${mv.length>9?` We got up or down right <strong>${Math.round(ok/mv.length*100)} times out of 100</strong>.`:''}</p>`:''}
-<table><thead><tr><th>${M?'Month':'Day'}</th><th>Before</th><th>We said</th><th>Real price</th><th>Missed by</th><th>Profit / Loss</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}${arrow(x.pred,x.was)}</td><td>${num(x.real)}${arrow(x.real,x.was)}</td><td>${sg(diff(x))}</td><td class="${x.real<x.was?'down':'up'}">${sg(rd(x.real)-rd(x.was))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total for ${year}, ${u}${amt?`<br><small>${rs(amt)} would now be ${rs(amt*end/first)}</small>`:''}</td><td class="${end<first?'down':'up'}">${sg(rd(end)-rd(first))}</td></tr></tfoot></table>
+<table><thead><tr><th>${M?'Month':'Day'}</th><th>Last close</th><th>We said</th><th>Real price</th><th>Missed by</th><th>Profit / Loss</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}${arrow(x.pred,x.was)}</td><td>${num(x.real)}${arrow(x.real,x.was)}</td><td>${sg(diff(x))}</td><td class="${x.real<x.was?'down':'up'}">${sg(rd(x.real)-rd(x.was))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total for ${year}, ${u}${amt?`<br><small>${rs(amt)} would now be ${rs(amt*end/first)}</small>`:''}</td><td class="${end<first?'down':'up'}">${sg(rd(end)-rd(first))}</td></tr></tfoot></table>
 ${rows.length>10&&!M?`<button type="button" id="more">${full?'Show only 10 days':`Show the whole year (${rows.length} days)`}</button>`:''}`
   :`<p class="muted">${year} has just started. The first result will show here soon.</p>`)+
-  `<details><summary>What do these words mean?</summary><p class="muted"><strong>Before:</strong> ${M?'the price at the end of last month':'the price on the last working day'}.<br><strong>We said:</strong> our prediction, made using only older prices.<br><strong>Real price:</strong> ${M?'the price at the end of the month. For this month it changes every day':'what the price really was that day'}.<br><strong>Missed by:</strong> real price \u2212 what we said.<br><strong>Profit / Loss:</strong> real price \u2212 before, for ${u}.<br>▲ means the price went up, ▼ means it went down.<br>${M?'':'Saturday and Sunday are not counted. '}History starts again from zero every 1 January.${prem[pick]?" Older prices are estimates of the Karachi market price.":''}</p></details>`;
+  `<details><summary>What do these words mean?</summary><p class="muted"><strong>Last close:</strong> ${M?'the closing price at the end of last month':'the closing price of the working day before'}.<br><strong>We said:</strong> our prediction, made using only older prices.<br><strong>Real price:</strong> ${M?'the price at the end of the month. For this month it changes every day':'the closing price that day. For today it is the price now, so it keeps changing'}.<br><strong>Missed by:</strong> real price \u2212 what we said.<br><strong>Profit / Loss:</strong> real price \u2212 last close, for ${u}.<br>▲ means the price went up, ▼ means it went down.<br>${M?'':'Saturday and Sunday are not counted. '}History starts again from zero every 1 January.${prem[pick]?" Older prices are estimates of the Karachi market price.":''}</p></details>`;
 }
 const pct=m=>(m<1?'\u2212':'+')+(Math.abs(m-1)*100).toFixed(1)+'%';
 function draw(){
@@ -238,7 +283,7 @@ function draw(){
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
   if(!S) return;
   const rows=OPT.map(([k,n])=>{const o=runs(k,h), [t,u]=unit(k), m=t*(prem[k]||1), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
-    return o.length>30&&{k,n,u:u+'',now:last[1]*m,prev:work(S[k]).filter(p=>p[0]<last[0]).at(-1)[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
+    return o.length>30&&{k,n,u:u+'',now:last[1]*m,prev:work(S[k]).filter(p=>p[0]<last[0]).at(-1)[1]*m,pday:work(S[k]).filter(p=>p[0]<last[0]).at(-1)[0],day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
   if(!rows.length){$('v1').textContent='Not enough data';$('v2').textContent='Please try fewer days.';return}
   const t=rows[0];
   $('vc').textContent=COIN[t.k][0]; $('vc').style.setProperty('--c',COIN[t.k][1]);
@@ -252,10 +297,9 @@ function draw(){
   }
   $('list').innerHTML=rows.map(x=>{const g=amt*(x.mid-1), c=Math.abs(x.mid-1)<5e-4?'':x.mid>1?'up':'down';
     return `<div class="row card" style="--c:${COIN[x.k][1]}"><div class="hd">${coin(x.k)}<strong>${x.n}<small>Made profit ${Math.round(x.win*100)} times out of 100</small></strong><b class="big ${c}">${amt?rs(amt*x.mid):pct(x.mid)}<small>${!amt?'':Math.abs(g)<.5?'No change':(g>0?'Profit ':'Loss ')+rs(Math.abs(g))}</small></b></div>
-<div class="rate"><div><small>${x.u} today</small>${rate(x.now)}${arrow(x.now,x.prev)}</div><div><small>After ${span}</small>${rate(x.next)}${arrow(x.next,x.now)}</div></div>
+<div class="rate"><div><small>${x.u} now</small>${rate(x.now)}${arrow(x.now,x.prev)}<small>${dt(x.pday)} close ${num(x.prev)}</small></div><div><small>After ${span}</small>${rate(x.next)}${arrow(x.next,x.now)}</div></div>
 <div class="span" aria-hidden="true"><i style="left:${X(x.lo)}%;right:${(100-X(x.hi)).toFixed(1)}%"></i><u style="left:${X(1)}%"></u><em style="left:${X(x.mid)}%"></em></div>
 <div class="ends"><span>Bad case<b>${amt?rs(amt*x.lo):pct(x.lo)}</b></span><span>Good case<b>${amt?rs(amt*x.hi):pct(x.hi)}</b></span></div></div>`}).join('');
-  $('asof').textContent=`${dt(Math.max(...rows.map(x=>x.day)),{year:'numeric'})} prices, in Pakistani rupees`;
   $('how').textContent=`We looked at the last 5 years. We checked ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} different days: if you bought on that day and sold after ${span}, what would you have? The prediction is the middle result. "Bad case" and "Good case" mean that 8 times out of 10 the result was between these two. On the coloured bar, the circle is the prediction and the dashed line is the money you started with. The rupee fell a lot in 2022 and 2023, and that also affects the currency predictions.`;
 }
 for(const k of ['XAU','XAG']) $('l-'+k).addEventListener('input',e=>{
@@ -291,7 +335,7 @@ async function rateOn(k,iso){ // us din ka rate, warna us se pehle ke kaam ke di
 const ms=d=>Date.parse(d+'T00:00:00Z'), isoDay=d=>new Date(d*DAY).toISOString().slice(0,10);
 $('buy').addEventListener('submit',async e=>{
   e.preventDefault();
-  const out=$('b-out'), say=t=>out.innerHTML=`<div class="res card"><p>${t}</p></div>`;
+  const out=$('b-out'), say=t=>{redo=null; out.innerHTML=`<div class="res card"><p>${t}</p></div>`};
   const date=$('b-date').value, k=$('b-k').value, n=+$('b-n').value, u=$('b-u').value, own=+$('b-r').value;
   if(!S) return say('Prices are still loading. Please try again in a few seconds.');
   if(!date||date>$('b-date').max||date<$('b-date').min) return say('Please choose a date between 2005 and today.');
@@ -299,8 +343,10 @@ $('buy').addEventListener('submit',async e=>{
   say('Checking…');
   let p; try{p=await rateOn(k,date)}catch{return say('Could not load the price for that day. Check your internet and try again.')}
   if(!p&&!(own>0)) return say('We do not have a price for that day. Please type the price you paid and try again.');
+  const paint=()=>{
   const m=unit(k)[0]*(prem[k]||1), rd=v=>v>=2000?Math.round(v):+v.toFixed(2), last=S[k].at(-1);
-  const buy=own>0?own:rd(p[1]*m), now=rd(last[1]*m), qty=u==='rs'?n/buy:u==='g'?n/11.6638:n, cost=qty*buy, val=qty*now, pl=val-cost;
+  const old=own>0?null:(S[k].find(x=>x[0]===p[0])||p)[1];
+  const buy=own>0?own:rd(old*m), now=rd(last[1]*m), qty=u==='rs'?n/buy:u==='g'?n/11.6638:n, cost=qty*buy, val=qty*now, pl=val-cost;
   const money=v=>'Rs '+(Math.abs(v)<100?Math.abs(v).toFixed(2):Math.round(Math.abs(v)).toLocaleString('en-US')), c=pl<0?'down':'up', full=d=>dt(d,{year:'numeric'});
   const q=+qty.toFixed(qty<1?4:2), name=OPT.find(o=>o[0]===k)[1], flat=Math.abs(pl)<.005;
   out.innerHTML=`<div class="res card"><p class="muted">${name}, bought on ${full(ms(date)/DAY)}</p>
@@ -311,6 +357,8 @@ $('buy').addEventListener('submit',async e=>{
 <dt>1 ${one(k)} then</dt><dd>${rate(buy)}</dd>
 <dt>1 ${one(k)} now</dt><dd>${rate(now)}${arrow(now,buy)}</dd></dl>
 <p class="muted">${own>0?'We used the price you typed.':`${p[0]!==ms(date)/DAY?`The market was closed that day, so we used the price from ${full(p[0])}. `:''}${metal(k)?'The old market price is an estimate. Type the price from your receipt for an exact answer. ':''}`} The shop will take a small cut when you sell.</p></div>`;
+  };
+  paint(); redo=paint;
   out.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 });
 $('pick').addEventListener('click',e=>{const p=e.target.closest('[data-p]')?.dataset.p; if(p){pick=p;log();$('pick').querySelector(`[data-p="${p}"]`).focus({preventScroll:true})}});
@@ -325,7 +373,13 @@ $('log').addEventListener('click',e=>{if(e.target.id==='more'){full=!full;log()}
 $('amts').addEventListener('click',e=>{const a=e.target.dataset.a; if(a){$('amt').value=a;draw();if(S)log()}});
 $('chips').addEventListener('click',e=>{const d=e.target.dataset.d; if(d){$('days').value=d;draw()}});
 draw();
-load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w*prem[k]);if(mine[k])$('l-'+k).value=Math.round(w*prem[k])}draw();log()}).catch(()=>{$('v1').textContent='Could not load prices';$('v2').textContent='Check your internet and open the page again.'});
+load().then(async b=>{
+  B=b; const all=Promise.all([getLive(),getCloses(),getRecent()]);
+  await Promise.race([all,new Promise(r=>setTimeout(r,2500))]); show(); await all; show();
+  // Page khula rahe to gold/silver har minute, currencies har 30 minute
+  let n=0; const tick=async()=>{ if(document.hidden) return; await getLive(); if(++n%30===0) await Promise.all([getRecent(),getCloses()]); show() };
+  setInterval(tick,60000); document.addEventListener('visibilitychange',()=>{if(!document.hidden) tick()});
+}).catch(()=>{$('v1').textContent='Could not load prices';$('v2').textContent='Check your internet and open the page again.'});
 }
 </script>
 </body>
