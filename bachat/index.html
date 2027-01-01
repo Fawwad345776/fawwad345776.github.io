@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="ur-Latn">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Paisa kahan lagaun? 5 saal ke data se prediction</title>
-<meta name="description" content="Raqam aur din likhein. Pichle 5 saal ke data se dekhein ke gold, silver, dollar, riyal aur doosri currencies mein kitna ban sakta hai.">
+<title>What could my money become? Gold, silver and currency predictions</title>
+<meta name="description" content="Type an amount and choose how long. See what it could become in gold, silver, dollars, riyals and more, based on the last 5 years.">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#2143d6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232143d6'/%3E%3Ccircle cx='16' cy='16' r='9' fill='%23ffc93c'/%3E%3C/svg%3E">
@@ -75,72 +75,79 @@ tfoot td{background:var(--zone);border:0;padding:12px 8px}tfoot td:first-child{w
 #more{width:100%;min-height:46px;margin:12px 0;border:1.5px solid var(--line);border-radius:14px;background:none;color:var(--act);font-weight:600}
 @media(max-width:430px){#log{padding:14px 6px}#log>p{padding:0 6px}table{font-size:12.5px;letter-spacing:-.025em}th{font-size:12px}td+td,th+th{padding-left:2px;padding-right:1px}td:first-child,th:first-child{padding-left:4px}.ar{margin-left:1px}.rate .ar,.tick .ar{margin-left:4px}}
 @media(max-width:385px){.buy input,.buy select{font-size:15px;padding:0 8px}.card{padding:14px}#log table{font-size:11.5px}#log th{font-size:11.5px}}
+.ask label,.q{font-size:16px;font-weight:600}.ask #amt{font-size:26px;font-weight:700;height:62px}.q{margin:20px 0 0}.q{margin-top:16px!important}.ask .own{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:600;color:var(--soft)}.own input{flex:1;height:44px;margin:0;padding:0 4px;text-align:center;border-radius:22px}
+#amts{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}#amts button{padding:0 2px}#amts button[aria-pressed=false]{background:var(--zone);border-color:transparent}
+.when{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}.when #chips{display:contents}@media(min-width:600px){.when{grid-template-columns:repeat(6,1fr)}}
+.opt{font-weight:400;color:var(--soft)}
+.ends{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--soft)}.ends b{display:block;color:var(--ink);font-size:15px;font-variant-numeric:tabular-nums}.ends span+span{text-align:right}
+#log details{margin-top:14px}
 .note{color:var(--soft);font-size:14px;margin:28px 0 20px;padding-top:16px;border-top:1px solid var(--line)}.note strong{color:var(--ink)}.note a{color:var(--act)}
 </style>
 </head>
 <body>
 <header><div class="w">
-<h1>Paisa kahan lagaun?</h1>
-<p id="asof">Gold, silver aur 6 currencies, 5 saal ke data se</p>
-<div class="tick" id="tick"></div>
+<h1>What could my money become?</h1>
+<p id="asof">Gold, silver and 6 currencies</p>
+<div class="tick" id="tick" aria-label="Today's prices"></div>
 </div></header>
-<nav role="tablist" aria-label="Hisse">
-<button type="button" role="tab" id="t-prediction" aria-controls="prediction" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Prediction</button>
-<button type="button" role="tab" id="t-khareedari" aria-controls="khareedari" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4M11 8v6M8 11h6"/></svg>Khareedari</button>
-<button type="button" role="tab" id="t-record" aria-controls="record" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"/></svg>Record</button>
+<nav role="tablist" aria-label="Sections">
+<button type="button" role="tab" id="t-prediction" aria-controls="prediction" aria-selected="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8M15 7h6v6"/></svg>Predict</button>
+<button type="button" role="tab" id="t-khareedari" aria-controls="khareedari" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h16a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V7zm0 0l12-3v3M17 13.5h.01"/></svg>My profit</button>
+<button type="button" role="tab" id="t-record" aria-controls="record" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History</button>
 </nav>
 <main class="w">
 <section id="prediction" role="tabpanel" aria-labelledby="t-prediction">
-<div class="card">
-<div class="two">
-<label for="amt">Raqam (rupay)<input id="amt" type="number" inputmode="numeric" min="0" step="any" value="0"></label>
-<label for="days">Kitne din?<input id="days" type="number" inputmode="numeric" min="1" max="730" value="180"></label>
+<div class="card ask">
+<label for="amt">How much money? (Rs)<input id="amt" type="number" inputmode="numeric" min="0" step="any" value="0"></label>
+<div class="chips" id="amts"></div>
+<p class="q" id="q2">For how long?</p>
+<div class="when"><div class="chips" id="chips" role="group" aria-labelledby="q2"></div>
+<label for="days" class="own">Days<input id="days" type="number" inputmode="numeric" min="1" max="730" value="180"></label></div>
 </div>
-<div class="chips" id="chips"></div>
-</div>
-<div id="say" aria-live="polite"><span class="coin" id="vc" style="--c:#2143d6" aria-hidden="true">Rs</span><div><b class="big" id="v1">5 saal ka data aa raha hai…</b><p id="v2">Chand second lagenge.</p></div></div>
-<h2>Kahan kitna banega</h2>
+<div id="say" aria-live="polite"><span class="coin" id="vc" style="--c:#2143d6" aria-hidden="true">Rs</span><div><b class="big" id="v1">Loading prices…</b><p id="v2">This takes a few seconds.</p></div></div>
+<h2>Compare all 8</h2>
 <div id="list"></div>
-<details class="card"><summary>Dealer ka rate alag hai?</summary>
-<p class="muted">Gold aur silver Karachi bazaar ke andaze se hain (aalmi rate + bazaar ka farq). Aap ke dealer ka 1 tola ka rate alag ho to yahan likh dein.</p>
-<div class="loc"><label for="l-XAU">Gold 24K<input id="l-XAU" type="number" inputmode="numeric" min="0"></label>
-<label for="l-XAG">Silver<input id="l-XAG" type="number" inputmode="numeric" min="0"></label></div></details>
-<details class="card"><summary>Ye prediction kaise bani?</summary><p class="muted" id="how"></p></details>
+<details class="card"><summary>My shop has a different price</summary>
+<p class="muted">Gold and silver prices here are close to the Karachi market. If your shop's price is different, type it below.</p>
+<div class="loc"><label for="l-XAU">Gold 24K, 1 tola<input id="l-XAU" type="number" inputmode="numeric" min="0"></label>
+<label for="l-XAG">Silver, 1 tola<input id="l-XAG" type="number" inputmode="numeric" min="0"></label></div></details>
+<details class="card"><summary>How does this work?</summary><p class="muted" id="how"></p></details>
 </section>
 <section id="khareedari" role="tabpanel" aria-labelledby="t-khareedari" hidden>
 <div class="card">
-<h2 style="margin-top:0">Pehle liya tha? Ab profit ya loss dekhein</h2>
+<h2 style="margin-top:0">Did I make a profit?</h2>
+<p class="muted">Tell us what you bought. We compare it with today's price.</p>
 <form class="buy" id="buy" novalidate>
-<label for="b-date">Kis date ko liya tha?<input id="b-date" type="date" min="2005-01-03"></label>
-<label for="b-k">Kya liya tha?<select id="b-k"></select></label>
-<label for="b-n">Kitna liya tha?<input id="b-n" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
-<label for="b-u">Ye kya hai?<select id="b-u"></select></label>
-<label for="b-r" class="wide"><span id="b-rl">Kis rate par liya tha?</span> (yaad ho to)<input id="b-r" type="number" inputmode="decimal" min="0" step="any" placeholder="Khali chhor dein to us din ka rate lagega"></label>
-<button type="submit" class="wide">Search</button>
+<label for="b-k">What did you buy?<select id="b-k"></select></label>
+<label for="b-date">When?<input id="b-date" type="date" min="2005-01-03"></label>
+<label for="b-n">How much?<input id="b-n" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+<label for="b-u">Counted in<select id="b-u"></select></label>
+<label for="b-r" class="wide"><span id="b-rl">Price you paid</span> <small class="opt">(optional)</small><input id="b-r" type="number" inputmode="decimal" min="0" step="any" placeholder="Leave empty to use that day's price"></label>
+<button type="submit" class="wide">Check my profit</button>
 </form>
 </div>
 <div id="b-out" aria-live="polite"></div>
 </section>
 <section id="record" role="tabpanel" aria-labelledby="t-record" hidden>
-<div class="pick" id="mode"><button type="button" data-m="d" aria-pressed="true">Roz</button><button type="button" data-m="m" aria-pressed="false">Mahina</button></div>
-<h2 id="ltitle">Roz ka record</h2>
+<div class="pick" id="mode"><button type="button" data-m="d" aria-pressed="true">Daily</button><button type="button" data-m="m" aria-pressed="false">Monthly</button></div>
+<h2 id="ltitle">Were we right?</h2>
 <div class="pick" id="pick"></div>
-<div id="log" class="card"><p class="muted">Data aa raha hai…</p></div>
+<div id="log" class="card"><p class="muted">Loading prices…</p></div>
 </section>
 <div class="note">
-<p><strong>Ye sirf prediction hai, guarantee nahi.</strong> Pichle 5 saal mein jo hua us se andaza lagaya gaya hai. Asal nateeja bohat mukhtalif ho sakta hai aur nuqsan bhi ho sakta hai. Ye investment ka mashwara nahi.</p>
-<p>Currency ka hisaab aalmi rate par hai, gold aur silver ka Karachi bazaar ke andaze par. Dealer ke kharidne aur bechne ka farq aur gold ke making charges shamil nahi, is liye haath mein is se kam aayega. Data: <a href="https://frankfurter.dev">Frankfurter</a>.</p>
+<p><strong>These are predictions, not promises.</strong> They only look at the last 5 years. The real result can be very different, and you can lose money. This is not investment advice.</p>
+<p>Shop charges are not included, so you will get a little less when you sell. Gold and silver are estimates of the Karachi market price. Currency prices are world rates from <a href="https://frankfurter.dev">Frankfurter</a>.</p>
 </div>
 </main>
 <script>
 {
 const $=i=>document.getElementById(i), DAY=864e5, KEY='bachat-6saal', Y5=1826;
 // code, naam
-const OPT=[['XAU','Gold (24K)'],['XAG','Silver'],['USD','US dollar'],['SAR','Saudi riyal'],['AED','UAE dirham'],['KWD','Kuwaiti dinar'],['EUR','Euro'],['GBP','Pound']];
+const OPT=[['XAU','Gold (24K)'],['XAG','Silver'],['USD','US dollar'],['SAR','Saudi riyal'],['AED','UAE dirham'],['KWD','Kuwaiti dinar'],['EUR','Euro'],['GBP','British pound']];
 // coin par likhai, rang
 const COIN={XAU:['Au','#d99a00'],XAG:['Ag','#7d8896'],USD:['$','#16805a'],SAR:['SR','#3f7d1e'],AED:['DH','#c2452d'],KWD:['KD','#7546c9'],EUR:['€','#2b59e0'],GBP:['£','#ad2a68']};
 const coin=(k,small)=>`<span class="coin${small?' s':''}" style="--c:${COIN[k][1]}" aria-hidden="true">${COIN[k][0]}</span>`;
-const CH=[[1,'1 din'],[7,'1 hafta'],[30,'1 mahina'],[180,'6 mahine'],[365,'1 saal']];
+const CH=[[1,'1 day'],[7,'1 week'],[30,'1 month'],[180,'6 months'],[365,'1 year']], AMTS=[[10000,'10,000'],[50000,'50,000'],[100000,'1 lakh'],[500000,'5 lakh']];
 const iso=t=>new Date(t).toISOString().slice(0,10), rs=n=>'Rs '+Math.round(n).toLocaleString('en-US');
 // 1 tola = 0.375 troy ounce
 const unit=k=>k==='XAU'||k==='XAG'?[.375,'1 tola']:[1,'1 '+{USD:'dollar',SAR:'riyal',AED:'dirham',KWD:'dinar',EUR:'euro',GBP:'pound'}[k]];
@@ -152,6 +159,7 @@ const BAZAAR={XAU:392000/368713,XAG:4604/4318};
 let mine={}; try{mine=JSON.parse(localStorage.getItem('bachat-local'))||{}}catch{}
 let prem={...BAZAAR,...mine};
 let S=null; // {code: [[din, rupay mein qeemat], ...]}
+$('amts').innerHTML=AMTS.map(([a,t])=>`<button type="button" data-a="${a}">${t}</button>`).join('');
 $('chips').innerHTML=CH.map(([d,t])=>`<button type="button" data-d="${d}">${t}</button>`).join('');
 
 for(const k of ['bachat-rates-v1','bachat-5saal','bachat-8saal']) try{localStorage.removeItem(k)}catch{}
@@ -205,48 +213,50 @@ function monthly(k){
   return {year,rows,now:base[1]*m,day:base[0],next:guess(base,nx),nx};
 }
 // Upar gaya to green, neeche aaya to red, barabar to koi arrow nahi
-const arrow=(v,from)=>{const d=v/from-1; return Math.abs(d)<1e-6?'':d>0?'<span class="ar up" role="img" aria-label="upar">▲</span>':'<span class="ar down" role="img" aria-label="neeche">▼</span>'};
+const arrow=(v,from)=>{const d=v/from-1; return Math.abs(d)<1e-6?'':d>0?'<span class="ar up" role="img" aria-label="up">▲</span>':'<span class="ar down" role="img" aria-label="down">▼</span>'};
 function log(){
   const M=mode==='m';
   document.querySelectorAll('#mode button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===mode));
   $('pick').innerHTML=OPT.map(([k,n])=>`<button type="button" data-p="${k}" aria-pressed="${k===pick}">${coin(k,1)}${n}</button>`).join('');
   const {year,rows,now,prev,day,next,nx}=(M?monthly:daily)(pick), u=unit(pick)[1], rd=v=>v>=2000?Math.round(v):+v.toFixed(2), diff=x=>rd(x.real)-rd(x.pred);
-  $('ltitle').textContent=`${M?'Mahine':'Roz'} ka record ${year}`;
+  $('ltitle').textContent=`Were we right? ${M?'Monthly':'Daily'}, ${year}`;
   const first=rows.at(-1)?.was, end=rows[0]?.real, fin=rows.filter(x=>!x.part), err=fin.map(x=>Math.abs(diff(x))).sort((a,b)=>a-b), mv=fin.filter(x=>x.real!==x.was&&x.pred!==x.was), ok=mv.filter(x=>(x.real>x.was)===(x.pred>x.was)).length;
   const gap=v=>now>=2000?Math.round(Math.abs(v)).toLocaleString('en-US'):Math.abs(v).toFixed(2), amt=Math.max(0,+$('amt').value||0), fx=(to,from)=>{const v=amt*(to/from-1); return (v<0?'\u2212':'+')+(Math.abs(v)<10?Math.abs(v).toFixed(1):Math.round(Math.abs(v)).toLocaleString('en-US'))}, sg=v=>(v>=0?'+':'\u2212')+gap(v);
-  $('log').innerHTML=`<div class="rate"><div><small>${u}, ${dt(day)}</small>${rate(now)}${prev?arrow(now,prev):''}</div><div><small>${dt(nx,{weekday:'short'})} ki prediction</small>${rate(next)}${arrow(next,now)}</div></div>
-${amt?`<p><strong>${rs(amt)} par ${M?'mahine':'kal'} ka faida (prediction): Rs ${fx(next,now)}</strong></p>`:''}`+
-  (rows.length?`${fin.length?`<p class="muted">${fin.length} ${M?'mahine':'din'} ka record. Aam tor par farq Rs ${gap(err[err.length>>1])}, sab se zyada Rs ${gap(err.at(-1))}.${mv.length>9?` Barhega ya girega, ye ${Math.round(ok/mv.length*100)}% ${M?'mahine':'din'} sahi bataya.`:''}</p>`:''}
-<table><thead><tr><th>${M?'Mahina':'Din'}</th><th>${M?'Shuru':'Pehle rate'}</th><th>Prediction</th><th>Asal rate</th><th>Farq</th><th>Profit / Loss</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}${arrow(x.pred,x.was)}</td><td>${num(x.real)}${arrow(x.real,x.was)}</td><td>${sg(diff(x))}</td><td class="${x.real<x.was?'down':'up'}">${sg(rd(x.real)-rd(x.was))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total ${year}, ${u} par${amt?`<br><small>${rs(amt)} lagate to ab ${rs(amt*end/first)}</small>`:''}</td><td class="${end<first?'down':'up'}">${sg(rd(end)-rd(first))}</td></tr></tfoot></table>
-${rows.length>10&&!M?`<button type="button" id="more">${full?'Sirf 10 din dikhao':`Poora saal dikhao (${rows.length} din)`}</button>`:''}`
-  :`<p class="muted">${year} ka record zero se shuru hua hai. Pehli prediction ka nateeja aate hi yahan nazar aayega.</p>`)+
-  `<p class="muted">Har prediction sirf us se pehle ke data se nikli hai. Profit / Loss = asal rate \u2212 pehle rate (${u} par). + matlab profit, \u2212 matlab loss. ▲ matlab pehle rate se upar, ▼ matlab neeche. ${M?'"Shuru" pichle mahine ke aakhri din ka rate hai, aur "Asal rate" is mahine ke aakhri din ka. Chalte mahine mein asal rate roz badalta rahega.':'Sat aur Sun shamil nahi.'} 1 January ko record zero se shuru hota hai.${prem[pick]?' Purane rates par bhi aaj wala bazaar ka farq lagaya gaya hai.':''}</p>`;
+  $('log').innerHTML=`<div class="rate"><div><small>${u}, ${dt(day)}</small>${rate(now)}${prev?arrow(now,prev):''}</div><div><small>${dt(nx,{weekday:'short'})}, we say</small>${rate(next)}${arrow(next,now)}</div></div>
+${amt?`<p><strong>${rs(amt)} could become ${rs(amt*next/now)}</strong></p>`:''}`+
+  (rows.length?`${fin.length?`<p>We were usually wrong by <strong>Rs ${gap(err[err.length>>1])}</strong>. Our biggest miss was Rs ${gap(err.at(-1))}.${mv.length>9?` We got up or down right <strong>${Math.round(ok/mv.length*100)} times out of 100</strong>.`:''}</p>`:''}
+<table><thead><tr><th>${M?'Month':'Day'}</th><th>Before</th><th>We said</th><th>Real price</th><th>Missed by</th><th>Profit / Loss</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}${arrow(x.pred,x.was)}</td><td>${num(x.real)}${arrow(x.real,x.was)}</td><td>${sg(diff(x))}</td><td class="${x.real<x.was?'down':'up'}">${sg(rd(x.real)-rd(x.was))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total for ${year}, ${u}${amt?`<br><small>${rs(amt)} would now be ${rs(amt*end/first)}</small>`:''}</td><td class="${end<first?'down':'up'}">${sg(rd(end)-rd(first))}</td></tr></tfoot></table>
+${rows.length>10&&!M?`<button type="button" id="more">${full?'Show only 10 days':`Show the whole year (${rows.length} days)`}</button>`:''}`
+  :`<p class="muted">${year} has just started. The first result will show here soon.</p>`)+
+  `<details><summary>What do these words mean?</summary><p class="muted"><strong>Before:</strong> ${M?'the price at the end of last month':'the price on the last working day'}.<br><strong>We said:</strong> our prediction, made using only older prices.<br><strong>Real price:</strong> ${M?'the price at the end of the month. For this month it changes every day':'what the price really was that day'}.<br><strong>Missed by:</strong> real price \u2212 what we said.<br><strong>Profit / Loss:</strong> real price \u2212 before, for ${u}.<br>▲ means the price went up, ▼ means it went down.<br>${M?'':'Saturday and Sunday are not counted. '}History starts again from zero every 1 January.${prem[pick]?" Older prices are estimates of the Karachi market price.":''}</p></details>`;
 }
 const pct=m=>(m<1?'\u2212':'+')+(Math.abs(m-1)*100).toFixed(1)+'%';
 function draw(){
   const amt=Math.max(0,+$('amt').value||0), h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
+  const span=(CH.find(c=>c[0]===h)||[0,h+(h===1?' day':' days')])[1];
+  document.querySelectorAll('#amts button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===amt));
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
   if(!S) return;
   const rows=OPT.map(([k,n])=>{const o=runs(k,h), [t,u]=unit(k), m=t*(prem[k]||1), last=S[k].at(-1), q=f=>o[Math.floor(f*(o.length-1))];
-    return o.length>30&&{k,n,u:u+(prem[k]?' (bazaar)':''),now:last[1]*m,prev:work(S[k]).filter(p=>p[0]<last[0]).at(-1)[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
-  if(!rows.length){$('v1').textContent='Data kam hai';$('v2').textContent='Kam din likh kar dekhein.';return}
+    return o.length>30&&{k,n,u:u+'',now:last[1]*m,prev:work(S[k]).filter(p=>p[0]<last[0]).at(-1)[1]*m,day:last[0],next:last[1]*m*q(.5),c:o.length,mid:q(.5),lo:q(.1),hi:q(.9),win:o.filter(x=>x>1).length/o.length}}).filter(Boolean).sort((a,b)=>b.mid-a.mid);
+  if(!rows.length){$('v1').textContent='Not enough data';$('v2').textContent='Please try fewer days.';return}
   const t=rows[0];
   $('vc').textContent=COIN[t.k][0]; $('vc').style.setProperty('--c',COIN[t.k][1]);
   $('tick').innerHTML=OPT.map(([k,n])=>{const x=rows.find(x=>x.k===k); return x?`<div>${coin(k,1)}<span>${n}<b>${rate(x.now)}${arrow(x.now,x.prev)}</b></span></div>`:''}).join('');
   const lo=Math.min(1,...rows.map(x=>x.lo)), hi=Math.max(1,...rows.map(x=>x.hi)), X=v=>((v-lo)/(hi-lo||1)*100).toFixed(1);
-  $('v1').textContent=t.mid>1?`${t.n}: ${rs(amt)} se ${rs(amt*t.mid)}`:'Itne din mein sab mein nuqsan ka andaza';
-  $('v2').textContent=t.mid>1?`${h} din ke liye sab se zyada prediction ${t.n} ki hai. Bura waqt aaya to ${rs(amt*t.lo)} ya us se bhi kam reh sakte hain.`:`Sab se kam nuqsan ${t.n} mein: ${rs(amt*t.mid)}.`;
+  $('v1').textContent=t.mid>1?`${t.n}: ${rs(amt)} could become ${rs(amt*t.mid)}`:'All 8 may lose money';
+  $('v2').textContent=t.mid>1?`This is the highest prediction for ${span}. In a bad case you may have only ${rs(amt*t.lo)}, or even less.`:`For ${span}, the smallest loss may be in ${t.n}: ${rs(amt*t.mid)} left.`;
   if(!amt){
-    $('v1').textContent=t.mid>1?`${t.n}: ${pct(t.mid)} ki prediction`:'Itne din mein sab mein nuqsan ka andaza';
-    $('v2').textContent=`${h} din ke liye. Upar apni raqam likhein, hisaab rupay mein aa jayega.`;
+    $('v1').textContent=t.mid>1?`${t.n} could change by ${pct(t.mid)}`:'All 8 may lose money';
+    $('v2').textContent=`This is the highest prediction for ${span}. Type your money above to see it in rupees.`;
   }
   $('list').innerHTML=rows.map(x=>{const g=amt*(x.mid-1), c=Math.abs(x.mid-1)<5e-4?'':x.mid>1?'up':'down';
-    return `<div class="row card" style="--c:${COIN[x.k][1]}"><div class="hd">${coin(x.k)}<strong>${x.n}<small>${Math.round(x.win*100)}% dafa faida hua</small></strong><b class="big ${c}">${amt?rs(amt*x.mid):pct(x.mid)}<small>${!amt?'':Math.abs(g)<.5?'Barabar':(g>0?'Faida ':'Nuqsan ')+rs(Math.abs(g))}</small></b></div>
-<div class="rate"><div><small>${x.u} aaj</small>${rate(x.now)}${arrow(x.now,x.prev)}</div><div><small>${h} din baad</small>${rate(x.next)}${arrow(x.next,x.now)}</div></div>
+    return `<div class="row card" style="--c:${COIN[x.k][1]}"><div class="hd">${coin(x.k)}<strong>${x.n}<small>Made profit ${Math.round(x.win*100)} times out of 100</small></strong><b class="big ${c}">${amt?rs(amt*x.mid):pct(x.mid)}<small>${!amt?'':Math.abs(g)<.5?'No change':(g>0?'Profit ':'Loss ')+rs(Math.abs(g))}</small></b></div>
+<div class="rate"><div><small>${x.u} today</small>${rate(x.now)}${arrow(x.now,x.prev)}</div><div><small>After ${span}</small>${rate(x.next)}${arrow(x.next,x.now)}</div></div>
 <div class="span" aria-hidden="true"><i style="left:${X(x.lo)}%;right:${(100-X(x.hi)).toFixed(1)}%"></i><u style="left:${X(1)}%"></u><em style="left:${X(x.mid)}%"></em></div>
-<div class="sub"><span>Aksar ${amt?rs(amt*x.lo):pct(x.lo)} se ${amt?rs(amt*x.hi):pct(x.hi)} ke darmiyan</span></div></div>`}).join('');
-  $('asof').textContent=`${dt(Math.max(...rows.map(x=>x.day)),{year:'numeric'})} ke rates, 5 saal ke data se prediction`;
-  $('how').textContent=`Pichle 5 saal mein ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} mukhtalif dinon par kharid kar ${h} din baad bechne ka hisaab lagaya. Prediction un sab ka darmiyana nateeja hai. Rangeen patti ye range dikhati hai, gol nishan prediction hai, aur dashed lakeer aap ki lagayi hui raqam. "Aksar" ka matlab 10 mein se 8 dafa nateeja is range mein tha. 2022 aur 2023 mein rupaya bohat gira tha, is liye currency ki prediction us se bhi mutasir hai.`;
+<div class="ends"><span>Bad case<b>${amt?rs(amt*x.lo):pct(x.lo)}</b></span><span>Good case<b>${amt?rs(amt*x.hi):pct(x.hi)}</b></span></div></div>`}).join('');
+  $('asof').textContent=`${dt(Math.max(...rows.map(x=>x.day)),{year:'numeric'})} prices, in Pakistani rupees`;
+  $('how').textContent=`We looked at the last 5 years. We checked ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} different days: if you bought on that day and sold after ${span}, what would you have? The prediction is the middle result. "Bad case" and "Good case" mean that 8 times out of 10 the result was between these two. On the coloured bar, the circle is the prediction and the dashed line is the money you started with. The rupee fell a lot in 2022 and 2023, and that also affects the currency predictions.`;
 }
 for(const k of ['XAU','XAG']) $('l-'+k).addEventListener('input',e=>{
   if(!S) return; const v=+e.target.value, p=v/(S[k].at(-1)[1]*.375);
@@ -263,9 +273,9 @@ $('b-k').innerHTML=OPT.map(([k,n])=>`<option value="${k}">${n}</option>`).join('
 $('b-date').max=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 function units(){
   const k=$('b-k').value, was=$('b-u').value;
-  $('b-u').innerHTML=(metal(k)?[['rs','Rupay'],['u','Tola'],['g','Gram']]:[['rs','Rupay'],['u',one(k)[0].toUpperCase()+one(k).slice(1)]]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
+  $('b-u').innerHTML=(metal(k)?[['rs','Rupees spent'],['u','Tola'],['g','Gram']]:[['rs','Rupees spent'],['u',one(k)[0].toUpperCase()+one(k).slice(1)+'s']]).map(([v,t])=>`<option value="${v}">${t}</option>`).join('');
   $('b-u').value=was==='g'&&!metal(k)?'u':was||'rs';
-  $('b-rl').textContent=`1 ${one(k)} kis rate par liya tha?`;
+  $('b-rl').textContent=`Price you paid for 1 ${one(k)}`;
 }
 units(); $('b-k').addEventListener('change',units);
 async function rateOn(k,iso){ // us din ka rate, warna us se pehle ke kaam ke din ka
@@ -283,24 +293,24 @@ $('buy').addEventListener('submit',async e=>{
   e.preventDefault();
   const out=$('b-out'), say=t=>out.innerHTML=`<div class="res card"><p>${t}</p></div>`;
   const date=$('b-date').value, k=$('b-k').value, n=+$('b-n').value, u=$('b-u').value, own=+$('b-r').value;
-  if(!S) return say('Rates abhi aa rahe hain, chand second baad dobara Search dabayein.');
-  if(!date||date>$('b-date').max||date<$('b-date').min) return say('Sahi date chunein: 2005 se aaj tak.');
-  if(!(n>0)) return say('Likhein kitna liya tha, 0 se zyada.');
-  say('Dekh raha hoon…');
-  let p; try{p=await rateOn(k,date)}catch{return say('Us din ka rate load nahi ho saka. Internet check kar ke dobara Search dabayein.')}
-  if(!p&&!(own>0)) return say('Us date ka rate nahi mila. Jis rate par liya tha wo likh dein, phir Search dabayein.');
+  if(!S) return say('Prices are still loading. Please try again in a few seconds.');
+  if(!date||date>$('b-date').max||date<$('b-date').min) return say('Please choose a date between 2005 and today.');
+  if(!(n>0)) return say('Please type how much you bought.');
+  say('Checking…');
+  let p; try{p=await rateOn(k,date)}catch{return say('Could not load the price for that day. Check your internet and try again.')}
+  if(!p&&!(own>0)) return say('We do not have a price for that day. Please type the price you paid and try again.');
   const m=unit(k)[0]*(prem[k]||1), rd=v=>v>=2000?Math.round(v):+v.toFixed(2), last=S[k].at(-1);
   const buy=own>0?own:rd(p[1]*m), now=rd(last[1]*m), qty=u==='rs'?n/buy:u==='g'?n/11.6638:n, cost=qty*buy, val=qty*now, pl=val-cost;
   const money=v=>'Rs '+(Math.abs(v)<100?Math.abs(v).toFixed(2):Math.round(Math.abs(v)).toLocaleString('en-US')), c=pl<0?'down':'up', full=d=>dt(d,{year:'numeric'});
   const q=+qty.toFixed(qty<1?4:2), name=OPT.find(o=>o[0]===k)[1], flat=Math.abs(pl)<.005;
-  out.innerHTML=`<div class="res card"><p class="muted">${name}, ${full(ms(date)/DAY)} ko liya, aaj tak</p>
-<b class="big ${c}">${flat?'Barabar':(pl<0?'Loss ':'Profit ')+money(pl)}</b>
-<dl><dt>Kitna liya</dt><dd>${q.toLocaleString('en-US',{maximumFractionDigits:4})} ${one(k)}</dd>
-<dt>Lagaya tha</dt><dd>${money(cost)}</dd>
-<dt>Aaj ki qeemat</dt><dd>${money(val)} (${pct(val/cost)})</dd>
-<dt>Us din 1 ${one(k)}</dt><dd>${rate(buy)}</dd>
-<dt>Aaj 1 ${one(k)} (${dt(last[0])})</dt><dd>${rate(now)}${arrow(now,buy)}</dd></dl>
-<p class="muted">${own>0?'Aap ke likhe hue rate par.':`${p[0]!==ms(date)/DAY?`Us din market band thi, is liye ${full(p[0])} ka rate liya. `:''}${metal(k)?'Us din ka bazaar rate andaza hai, raseed wala rate likhein to hisaab pakka hoga. ':''}`} Bechte waqt dealer apna farq kaatega.</p></div>`;
+  out.innerHTML=`<div class="res card"><p class="muted">${name}, bought on ${full(ms(date)/DAY)}</p>
+<b class="big ${c}">${flat?'No profit, no loss':(pl<0?'Loss ':'Profit ')+money(pl)}</b>
+<dl><dt>You have</dt><dd>${q.toLocaleString('en-US',{maximumFractionDigits:4})} ${one(k)}</dd>
+<dt>You paid</dt><dd>${money(cost)}</dd>
+<dt>Worth today</dt><dd>${money(val)} (${pct(val/cost)})</dd>
+<dt>1 ${one(k)} then</dt><dd>${rate(buy)}</dd>
+<dt>1 ${one(k)} now</dt><dd>${rate(now)}${arrow(now,buy)}</dd></dl>
+<p class="muted">${own>0?'We used the price you typed.':`${p[0]!==ms(date)/DAY?`The market was closed that day, so we used the price from ${full(p[0])}. `:''}${metal(k)?'The old market price is an estimate. Type the price from your receipt for an exact answer. ':''}`} The shop will take a small cut when you sell.</p></div>`;
   out.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});
 });
 $('pick').addEventListener('click',e=>{const p=e.target.closest('[data-p]')?.dataset.p; if(p){pick=p;log();$('pick').querySelector(`[data-p="${p}"]`).focus({preventScroll:true})}});
@@ -312,9 +322,10 @@ document.querySelector('nav').addEventListener('keydown',e=>{const d={ArrowRight
 const go=()=>{const h=location.hash.slice(1); if(TAB.includes(h)) open_(h)}; addEventListener('hashchange',go); go();
 $('mode').addEventListener('click',e=>{const m=e.target.dataset.m; if(m){mode=m;log()}});
 $('log').addEventListener('click',e=>{if(e.target.id==='more'){full=!full;log()}});
+$('amts').addEventListener('click',e=>{const a=e.target.dataset.a; if(a){$('amt').value=a;draw();if(S)log()}});
 $('chips').addEventListener('click',e=>{const d=e.target.dataset.d; if(d){$('days').value=d;draw()}});
 draw();
-load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w*prem[k]);if(mine[k])$('l-'+k).value=Math.round(w*prem[k])}draw();log()}).catch(()=>{$('v1').textContent='Data load nahi ho saka';$('v2').textContent='Internet check karein aur page dobara kholein.'});
+load().then(s=>{S=s;for(const k of ['XAU','XAG']){const w=S[k].at(-1)[1]*.375;$('l-'+k).placeholder=Math.round(w*prem[k]);if(mine[k])$('l-'+k).value=Math.round(w*prem[k])}draw();log()}).catch(()=>{$('v1').textContent='Could not load prices';$('v2').textContent='Check your internet and open the page again.'});
 }
 </script>
 </body>
