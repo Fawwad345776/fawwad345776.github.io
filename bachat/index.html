@@ -158,7 +158,9 @@ const OPT=[['XAU','Gold (24K)'],['XAG','Silver'],['USD','US dollar'],['SAR','Sau
 const COIN={XAU:['Au','#d99a00'],XAG:['Ag','#7d8896'],USD:['$','#16805a'],SAR:['SR','#3f7d1e'],AED:['DH','#c2452d'],KWD:['KD','#7546c9'],EUR:['€','#2b59e0'],GBP:['£','#ad2a68']};
 const coin=(k,small)=>`<span class="coin${small?' s':''}" style="--c:${COIN[k][1]}" aria-hidden="true">${COIN[k][0]}</span>`;
 const CH=[[1,'1 day'],[7,'1 week'],[30,'1 month'],[180,'6 months'],[365,'1 year']], AMTS=[[10000,'10,000'],[50000,'50,000'],[100000,'1 lakh'],[500000,'5 lakh']];
-const iso=t=>new Date(t).toISOString().slice(0,10), rs=n=>'Rs '+Math.round(n).toLocaleString('en-US');
+const iso=t=>new Date(t).toISOString().slice(0,10), rs=n=>'Rs '+Math.round(n).toLocaleString('en-US'),
+// small amounts need paisa, or Rs 1 would always look like Rs 1
+rsa=(n,a)=>a<1000&&n!==a?'Rs '+n.toFixed(2):rs(n);
 // 1 tola = 0.375 troy ounce
 const unit=k=>k==='XAU'||k==='XAG'?[.375,'1 tola']:[1,'1 '+{USD:'dollar',SAR:'riyal',AED:'dirham',KWD:'dinar',EUR:'euro',GBP:'pound'}[k]];
 const rate=v=>'Rs '+(v>=2000?Math.round(v).toLocaleString('en-US'):v.toFixed(2));
@@ -277,7 +279,7 @@ function log(){
   const first=rows.at(-1)?.was, end=rows[0]?.real, fin=rows.filter(x=>!x.part), err=fin.map(x=>Math.abs(diff(x))).sort((a,b)=>a-b), mv=fin.filter(x=>x.real!==x.was&&x.pred!==x.was), ok=mv.filter(x=>(x.real>x.was)===(x.pred>x.was)).length;
   const gap=v=>now>=2000?Math.round(Math.abs(v)).toLocaleString('en-US'):Math.abs(v).toFixed(2), amt=Math.max(0,+$('amt').value||0), fx=(to,from)=>{const v=amt*(to/from-1); return (v<0?'\u2212':'+')+(Math.abs(v)<10?Math.abs(v).toFixed(1):Math.round(Math.abs(v)).toLocaleString('en-US'))}, sg=v=>(v>=0?'+':'\u2212')+gap(v);
   $('log').innerHTML=`<div class="rate"><div><small>${u}, ${prev?'now':dt(day)}</small>${rate(now)}${prev?`${arrow(now,prev)}<small>${dt(pday)} close ${num(prev)}</small>`:''}</div><div><small>${dt(nx,{weekday:'short'})}, we say</small>${rate(next)}${arrow(next,now)}</div></div>
-${amt?`<p><strong>${rs(amt)} could become ${rs(amt*next/now)}</strong></p>`:''}`+
+${amt?`<p><strong>${rs(amt)} could become ${rsa(amt*next/now,amt)}</strong></p>`:''}`+
   (rows.length?`${fin.length?`<p>We were usually wrong by <strong>Rs ${gap(err[err.length>>1])}</strong>. Our biggest miss was Rs ${gap(err.at(-1))}.${mv.length>9?` We got up or down right <strong>${Math.round(ok/mv.length*100)} times out of 100</strong>.`:''}</p>`:''}
 <table><thead><tr><th>${M?'Month':'Day'}</th><th>Last close</th><th>We said</th><th>Real price</th><th>Missed by</th><th>Profit / Loss</th></tr></thead><tbody>${rows.slice(0,full||M?999:10).map(x=>`<tr><td>${M?dt(x.d,{day:undefined}):dt(x.d)}</td><td>${num(x.was)}</td><td>${num(x.pred)}${arrow(x.pred,x.was)}</td><td>${num(x.real)}${arrow(x.real,x.was)}</td><td>${sg(diff(x))}</td><td class="${x.real<x.was?'down':'up'}">${sg(rd(x.real)-rd(x.was))}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="5">Total for ${year}, ${u}${amt?`<br><small>${rs(amt)} would now be ${rs(amt*end/first)}</small>`:''}</td><td class="${end<first?'down':'up'}">${sg(rd(end)-rd(first))}</td></tr></tfoot></table>
 ${rows.length>10&&!M?`<button type="button" id="more">${full?'Show only 10 days':`Show the whole year (${rows.length} days)`}</button>`:''}`
@@ -287,7 +289,7 @@ ${rows.length>10&&!M?`<button type="button" id="more">${full?'Show only 10 days'
 const pct=m=>(m<1?'\u2212':'+')+(Math.abs(m-1)*100).toFixed(1)+'%';
 const openRows=new Set();
 function draw(){
-  const typed=Math.max(0,+$('amt').value||0), ex=!typed, amt=typed||10000, h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
+  const typed=Math.max(0,+$('amt').value||0), ex=!typed, amt=typed||1, h=Math.min(730,Math.max(1,Math.round(+$('days').value||1)));
   const span=(CH.find(c=>c[0]===h)||[0,h+(h===1?' day':' days')])[1];
   document.querySelectorAll('#amts button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.a===typed));
   document.querySelectorAll('#chips button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===h));
@@ -300,14 +302,14 @@ function draw(){
   $('tick').innerHTML=OPT.map(([k,n])=>{const x=rows.find(x=>x.k===k); return x?`<div>${coin(k,1)}<span>${n}<b>${rate(x.now)}${arrow(x.now,x.prev)}</b></span></div>`:''}).join('');
   const lo=Math.min(1,...rows.map(x=>x.lo)), hi=Math.max(1,...rows.map(x=>x.hi)), X=v=>((v-lo)/(hi-lo||1)*100).toFixed(1);
   $('v0').textContent=(ex?'Example: ':'')+`highest after ${span}`;
-  $('v1').innerHTML=`${t.n}: <span class="nw">${rs(amt)}</span> <span class="nw">\u2192 ${rs(amt*t.mid)}</span>`;
-  $('v2').textContent=(t.mid>1?'':'All 8 may lose money. ')+`In a bad case you may have only ${rs(amt*t.lo)}, or even less.`+(ex?' Type your own money above.':'');
+  $('v1').innerHTML=`${t.n}: <span class="nw">${rs(amt)}</span> <span class="nw">\u2192 ${rsa(amt*t.mid,amt)}</span>`;
+  $('v2').textContent=(t.mid>1?'':'All 8 may lose money. ')+`In a bad case you may have only ${rsa(amt*t.lo,amt)}, or even less.`+(ex?' Type your own money above.':'');
   $('ctitle').textContent=`${rs(amt)} after ${span}`+(ex?' (example)':'');
   $('list').innerHTML=rows.map(x=>{const g=amt*(x.mid-1), c=Math.abs(x.mid-1)<5e-4?'':x.mid>1?'up':'down';
-    return `<details class="row card" data-k="${x.k}"${openRows.has(x.k)?' open':''} style="--c:${COIN[x.k][1]}"><summary class="hd">${coin(x.k)}<strong>${x.n}<small>${num(x.now)} \u2192 ${num(x.next)}${arrow(x.next,x.now)}</small></strong><b class="big ${c}">${rs(amt*x.mid)}<small>${Math.abs(g)<.5?'No change':(g>0?'Profit ':'Loss ')+rs(Math.abs(g))}</small></b></summary>
+    return `<details class="row card" data-k="${x.k}"${openRows.has(x.k)?' open':''} style="--c:${COIN[x.k][1]}"><summary class="hd">${coin(x.k)}<strong>${x.n}<small>${num(x.now)} \u2192 ${num(x.next)}${arrow(x.next,x.now)}</small></strong><b class="big ${c}">${rsa(amt*x.mid,amt)}<small>${Math.abs(g)<(amt<1000?.005:.5)?'No change':(g>0?'Profit ':'Loss ')+rsa(Math.abs(g),amt)}</small></b></summary>
 <div class="rate"><div><small>${x.u} now</small>${rate(x.now)}${arrow(x.now,x.prev)}<small>${dt(x.pday)} close ${num(x.prev)}</small></div><div><small>After ${span}</small>${rate(x.next)}${arrow(x.next,x.now)}</div></div>
 <div class="span" aria-hidden="true"><i style="left:${X(x.lo)}%;right:${(100-X(x.hi)).toFixed(1)}%"></i><u style="left:${X(1)}%"></u><em style="left:${X(x.mid)}%"></em></div>
-<div class="ends"><span>Bad case<b>${rs(amt*x.lo)}</b></span><span>Good case<b>${rs(amt*x.hi)}</b></span></div>
+<div class="ends"><span>Bad case<b>${rsa(amt*x.lo,amt)}</b></span><span>Good case<b>${rsa(amt*x.hi,amt)}</b></span></div>
 <p class="muted">In the last 5 years this made a profit ${Math.round(x.win*100)} times out of 100.</p></details>`}).join('');
   $('how').textContent=`We looked at the last 5 years. We checked ${Math.max(...rows.map(x=>x.c)).toLocaleString('en-US')} different days: if you bought on that day and sold after ${span}, what would you have? The prediction is the middle result. "Bad case" and "Good case" mean that 8 times out of 10 the result was between these two. On the coloured bar, the circle is the prediction and the dashed line is the money you started with. The rupee fell a lot in 2022 and 2023, and that also affects the currency predictions.`;
 }
